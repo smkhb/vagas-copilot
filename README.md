@@ -2,7 +2,9 @@
 
 Webapp que busca vagas de dev compatíveis com o meu perfil, ranqueia por aderência com IA, gera material de candidatura e acompanha as candidaturas num kanban.
 
-> 🚧 Em construção — fase atual: **0 (Esqueleto)**. A especificação completa está em [`docs/SPEC.md`](docs/SPEC.md).
+**🔗 No ar:** https://vagas-copilot.vercel.app
+
+> 🚧 Em construção — fase atual: **1 (Auth + Perfil)**. A especificação completa está em [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Rodando localmente
 
