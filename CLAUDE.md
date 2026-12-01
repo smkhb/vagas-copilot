@@ -43,4 +43,4 @@ docs/SPEC.md
 - Ao terminar uma tarefa: rode lint, typecheck e testes, e me diga o que mudou e o que testar manualmente.
 
 ## Estado atual
-Fase: **0 — Esqueleto** (atualize esta linha a cada fase concluída)
+Fase: **1 — Auth + Perfil** (Fase 0 concluída: https://vagas-copilot.vercel.app) (atualize esta linha a cada fase concluída)
