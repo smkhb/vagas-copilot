@@ -1,0 +1,45 @@
+{
+  "data": [
+    {
+      "id": 1001,
+      "name": "Desenvolvedor Front-end Júnior",
+      "applicationDeadline": "2027-01-31T00:00:00.000Z",
+      "description": "Buscamos pessoa desenvolvedora com React e TypeScript. Diferencial: testes com Jest.",
+      "careerPageName": "Empresa Exemplo",
+      "careerPageLogo": "https://example.com/logo.png",
+      "careerPageUrl": "",
+      "type": "vacancy_type_effective",
+      "publishedDate": "2026-11-28T10:00:00.000Z",
+      "workplaceType": "remote",
+      "city": "São Paulo",
+      "state": "São Paulo",
+      "jobUrl": "https://exemplo.gupy.io/job/1001",
+      "badges": { "friendlyBadge": true },
+      "disabilities": false
+    },
+    {
+      "id": 1002,
+      "name": "Estágio em Desenvolvimento Back-end",
+      "description": "Node.js, PostgreSQL e Docker.",
+      "careerPageName": null,
+      "type": "vacancy_type_internship",
+      "publishedDate": "2026-11-20T10:00:00.000Z",
+      "workplaceType": "hybrid",
+      "city": "Recife",
+      "state": "Pernambuco",
+      "jobUrl": "https://confidencial.gupy.io/job/1002"
+    },
+    {
+      "id": 1003,
+      "name": "Desenvolvedor PHP",
+      "description": "Laravel e MySQL.",
+      "careerPageName": "Outra Empresa",
+      "publishedDate": "2026-09-01T10:00:00.000Z",
+      "workplaceType": "on-site",
+      "city": "",
+      "state": "",
+      "jobUrl": "https://outra.gupy.io/job/1003"
+    }
+  ],
+  "pagination": { "total": 3, "limit": 100, "offset": 0 }
+}
