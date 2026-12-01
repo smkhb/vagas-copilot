@@ -1,13 +1,20 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   pgEnum,
   pgPolicy,
   pgTable,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { authenticatedRole, authUid, authUsers } from "drizzle-orm/supabase";
+import {
+  anonRole,
+  authenticatedRole,
+  authUid,
+  authUsers,
+} from "drizzle-orm/supabase";
 
 export const seniorityEnum = pgEnum("seniority", ["estagio", "junior"]);
 
@@ -67,3 +74,43 @@ export const profiles = pgTable(
 );
 
 export type Profile = typeof profiles.$inferSelect;
+
+export const jobSourceEnum = pgEnum("job_source", ["gupy", "greenhouse", "lever"]);
+
+// Vagas vindas das fontes externas. São públicas: qualquer um pode ler,
+// mas só o servidor (rota de cron, via Drizzle) escreve.
+export const jobs = pgTable(
+  "jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    source: jobSourceEnum("source").notNull(),
+    externalId: text("external_id").notNull(),
+    title: text("title").notNull(),
+    company: text("company").notNull(),
+    location: text("location"),
+    workplaceType: text("workplace_type"), // 'remoto' | 'hibrido' | 'presencial' | null
+    description: text("description").notNull(),
+    url: text("url").notNull(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    skills: text("skills").array().notNull().default(sql`'{}'`),
+    area: text("area").notNull(), // 'frontend' | 'backend' | 'fullstack' | 'dados' | 'mobile' | 'outra'
+    isInternational: boolean("is_international").notNull().default(false),
+    contentHash: text("content_hash").notNull(),
+    // Última vez que o conteúdo da vaga mudou (ou foi inserida).
+    fetchedAt: timestamp("fetched_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    // A mesma vaga nunca entra duas vezes: é a chave usada no upsert.
+    unique("jobs_source_external_id_unique").on(table.source, table.externalId),
+    pgPolicy("jobs: leitura pública", {
+      for: "select",
+      to: [anonRole, authenticatedRole],
+      using: sql`true`,
+    }),
+  ],
+);
+
+export type Job = typeof jobs.$inferSelect;
+export type NewJob = typeof jobs.$inferInsert;

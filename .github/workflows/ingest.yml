@@ -1,0 +1,25 @@
+name: Ingestão de vagas
+
+on:
+  schedule:
+    # Todo dia às 12:00 UTC = 9:00 em Brasília.
+    - cron: "0 12 * * *"
+  # Permite rodar na mão pela aba Actions do GitHub.
+  workflow_dispatch:
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Chama a rota de ingestão
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          response=$(curl --silent --show-error --fail-with-body --max-time 300 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://vagas-copilot.vercel.app/api/cron/ingest)
+          echo "$response" | jq .
+          # A rota responde 207 quando alguma fonte falhou: tratamos como erro.
+          echo "$response" | jq -e '.ok == true' > /dev/null
