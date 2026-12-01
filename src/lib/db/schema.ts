@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  index,
+  integer,
+  jsonb,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -114,3 +117,39 @@ export const jobs = pgTable(
 
 export type Job = typeof jobs.$inferSelect;
 export type NewJob = typeof jobs.$inferInsert;
+
+// Nota que a IA deu para uma vaga, para um usuário. Cada par (usuário, vaga)
+// tem no máximo uma nota. Só o servidor grava (rota de cron / action, via Drizzle);
+// pelo Supabase, o usuário só consegue ler as próprias notas.
+export const jobMatches = pgTable(
+  "job_matches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(), // 0–100
+    reasons: jsonb("reasons").$type<string[]>().notNull(),
+    missingSkills: text("missing_skills").array().notNull().default(sql`'{}'`),
+    model: text("model").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("job_matches_user_id_job_id_unique").on(table.userId, table.jobId),
+    // A lista de /vagas busca "as notas deste usuário, da maior para a menor".
+    index("job_matches_user_id_score_idx").on(table.userId, table.score),
+    pgPolicy("job_matches: dono lê", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = ${authUid}`,
+    }),
+  ],
+);
+
+export type JobMatch = typeof jobMatches.$inferSelect;
+export type NewJobMatch = typeof jobMatches.$inferInsert;
