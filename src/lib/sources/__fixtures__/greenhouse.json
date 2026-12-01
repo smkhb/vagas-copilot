@@ -1,0 +1,37 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/exemplo/jobs/2001",
+      "internal_job_id": 9001,
+      "location": { "name": "Remote, Brazil" },
+      "metadata": null,
+      "id": 2001,
+      "updated_at": "2026-11-29T09:00:00-03:00",
+      "requisition_id": "R-1",
+      "title": "Software Engineer, Backend",
+      "company_name": "Exemplo",
+      "first_published": "2026-11-25T09:00:00-03:00",
+      "language": "en",
+      "content": "&lt;p&gt;We use &lt;strong&gt;Go&lt;/strong&gt; (golang), Kafka &amp;amp; PostgreSQL.&lt;/p&gt;"
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/exemplo/jobs/2002",
+      "location": { "name": "Dublin, Ireland" },
+      "id": 2002,
+      "updated_at": "2026-11-29T09:00:00-03:00",
+      "title": "Frontend Engineer",
+      "first_published": "2026-11-26T09:00:00-03:00",
+      "content": "&lt;p&gt;React and TypeScript.&lt;/p&gt;"
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/exemplo/jobs/2003",
+      "location": { "name": "São Paulo (Hybrid)" },
+      "id": 2003,
+      "updated_at": "2026-11-29T09:00:00-03:00",
+      "title": "Data Analyst",
+      "first_published": "2026-11-27T09:00:00-03:00",
+      "content": "&lt;p&gt;SQL e Power BI.&lt;/p&gt;"
+    }
+  ],
+  "meta": { "total": 3 }
+}

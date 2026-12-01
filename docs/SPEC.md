@@ -78,7 +78,7 @@ interface JobSource {
 
 | Fonte | Endpoint | Observações |
 |---|---|---|
-| **Gupy** | `GET https://portal.api.gupy.io/api/v1/jobs?jobName=...&offset=...&limit=10` | Não oficial (é a API que o portal usa). `jobName` obrigatório. Paginação por offset. Sem salário/senioridade. Fazer no máx. 1 req/s, tratar falha sem derrubar o job. |
+| **Gupy** | `GET https://portal.gupy.io/api/job-search/jobs?jobName=...&offset=...&limit=100` | Não oficial (é a API que o portal usa). O endpoint antigo (`portal.api.gupy.io/api/v1/jobs`) passou a dar 404 em 2026-12. `jobName` obrigatório. Paginação por offset. Sem salário/senioridade. Fazer no máx. 1 req/s, tratar falha sem derrubar o job. |
 | **Greenhouse** | `GET https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true` | Oficial e sem chave para leitura. Precisa de uma lista de empresas (tokens) num arquivo de config. |
 | **Lever** (pós-MVP) | `GET https://api.lever.co/v0/postings/{empresa}?mode=json` | Mesma lógica: lista de empresas. |
 
