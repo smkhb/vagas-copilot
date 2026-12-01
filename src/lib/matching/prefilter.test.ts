@@ -30,11 +30,17 @@ describe("isSeniorTitle", () => {
     "Desenvolvedor Pleno",
     "Especialista em Back-end",
     "Engenheiro de Software (Sr.)",
+    "Engenheiro de Software Pl. (Full Stack)",
   ])("descarta %s", (title) => {
     expect(isSeniorTitle(title)).toBe(true);
   });
 
-  it.each(["Desenvolvedor Júnior", "Estágio em Desenvolvimento", "Analista de Sistemas"])(
+  it.each([
+    "Desenvolvedor Júnior",
+    "Estágio em Desenvolvimento",
+    "Analista de Sistemas",
+    "Desenvolvedor PL/SQL Júnior",
+  ])(
     "mantém %s",
     (title) => {
       expect(isSeniorTitle(title)).toBe(false);
@@ -51,6 +57,13 @@ describe("mentionsProfile", () => {
     expect(
       mentionsProfile(job({ title: "Dev FRONT-END", description: "nada" }), profile),
     ).toBe(true);
+  });
+
+  it("ignora hífen: 'Backend' no perfil casa com 'Back-end' na vaga", () => {
+    const backend = { ...profile, targetRoles: ["Backend"], skills: [] };
+    expect(mentionsProfile(job({ title: "Dev Back-end Jr", description: "" }), backend)).toBe(
+      true,
+    );
   });
 
   it("acha skills com símbolos como C#", () => {
@@ -77,6 +90,12 @@ describe("matchesWorkplace", () => {
     expect(matchesWorkplace(job({ workplaceType: "remoto" }), remoto)).toBe(true);
     expect(matchesWorkplace(job({ workplaceType: null }), remoto)).toBe(true);
     expect(matchesWorkplace(job({ workplaceType: "presencial" }), remoto)).toBe(false);
+  });
+
+  it("vaga remota serve para qualquer preferência", () => {
+    const hibrido = { ...profile, workplacePref: "hibrido" as const };
+    expect(matchesWorkplace(job({ workplaceType: "remoto" }), hibrido)).toBe(true);
+    expect(matchesWorkplace(job({ workplaceType: "presencial" }), hibrido)).toBe(false);
   });
 });
 
