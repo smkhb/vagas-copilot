@@ -8,6 +8,9 @@ import { htmlToText } from "@/lib/insights/skills";
 import { fetchJson, sleep } from "./http";
 import type { JobSource, NormalizedJob } from "./types";
 
+// Empresas de fora deixam a mesma vaga aberta por meses: olhamos mais para trás.
+const INTERNATIONAL_SINCE_DAYS = 60;
+
 // API oficial e pública de leitura do Greenhouse (não precisa de chave).
 const boardUrl = (token: string) =>
   `https://boards-api.greenhouse.io/v1/boards/${token}/jobs?content=true`;
@@ -65,10 +68,13 @@ export function createGreenhouseSource({
   return {
     name: "greenhouse",
     async fetchJobs({ sinceDays }) {
-      const since = Date.now() - sinceDays * 24 * 60 * 60 * 1000;
       const jobs: NormalizedJob[] = [];
 
       for (const company of companies) {
+        const days = company.international
+          ? Math.max(sinceDays, INTERNATIONAL_SINCE_DAYS)
+          : sinceDays;
+        const since = Date.now() - days * 24 * 60 * 60 * 1000;
         try {
           const json = await fetchJson(boardUrl(company.token), { timeoutMs: 20_000 });
           const { jobs: raw } = greenhouseResponseSchema.parse(json);
