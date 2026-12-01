@@ -1,0 +1,53 @@
+import "server-only";
+import { and, count, desc, eq, gte, type SQL } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { jobMatches, jobs } from "@/lib/db/schema";
+import type { JobFilters } from "./filters";
+import { recentJobCondition } from "./run";
+
+const PAGE_LIMIT = 100;
+
+// Vagas do usuário com nota, da maior para a menor, aplicando os filtros da tela.
+// Recebe o userId de quem chamou (a página pega da sessão com requireUser).
+export async function getRankedJobs(userId: string, filters: JobFilters) {
+  const conditions: SQL[] = [eq(jobMatches.userId, userId), recentJobCondition];
+  if (filters.fonte) conditions.push(eq(jobs.source, filters.fonte));
+  if (filters.modelo) conditions.push(eq(jobs.workplaceType, filters.modelo));
+  if (filters.origem) {
+    conditions.push(eq(jobs.isInternational, filters.origem === "internacional"));
+  }
+  if (filters.min !== undefined) conditions.push(gte(jobMatches.score, filters.min));
+
+  return db
+    .select({
+      id: jobs.id,
+      title: jobs.title,
+      company: jobs.company,
+      location: jobs.location,
+      workplaceType: jobs.workplaceType,
+      url: jobs.url,
+      source: jobs.source,
+      isInternational: jobs.isInternational,
+      publishedAt: jobs.publishedAt,
+      score: jobMatches.score,
+      reasons: jobMatches.reasons,
+      missingSkills: jobMatches.missingSkills,
+    })
+    .from(jobMatches)
+    .innerJoin(jobs, eq(jobs.id, jobMatches.jobId))
+    .where(and(...conditions))
+    .orderBy(desc(jobMatches.score), desc(jobs.publishedAt))
+    .limit(PAGE_LIMIT);
+}
+
+export type RankedJob = Awaited<ReturnType<typeof getRankedJobs>>[number];
+
+// Quantas notas o usuário tem no total (sem filtros). Serve para escolher
+// a mensagem do estado vazio: "ainda sem notas" x "nada com esses filtros".
+export async function countMatches(userId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(jobMatches)
+    .where(eq(jobMatches.userId, userId));
+  return row?.total ?? 0;
+}

@@ -47,6 +47,8 @@ export const profiles = pgTable(
       .default("qualquer"),
     cvText: text("cv_text"),
     cvPath: text("cv_path"),
+    // Última vez que o usuário clicou em "Calcular notas agora" (rate limit do botão).
+    matchesRequestedAt: timestamp("matches_requested_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
