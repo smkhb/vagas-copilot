@@ -53,6 +53,23 @@ describe("createGreenhouseSource", () => {
     expect(jobs.every((j) => !j.isInternational)).toBe(true);
   });
 
+  it("empresa internacional: aceita vagas de até 60 dias atrás", async () => {
+    const old = {
+      jobs: [{ ...fixture.jobs[0], first_published: "2026-10-15T09:00:00-03:00" }],
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(old)));
+
+    const source = (international: boolean) =>
+      createGreenhouseSource({
+        companies: [{ token: "exemplo", name: "Exemplo", international }],
+        delayMs: 0,
+      });
+
+    // 47 dias atrás: entra para a internacional, fica de fora para a brasileira.
+    expect(await source(true).fetchJobs(query)).toHaveLength(1);
+    expect(await source(false).fetchJobs(query)).toHaveLength(0);
+  });
+
   it("se uma empresa falhar, continua com as outras", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchMock = vi
