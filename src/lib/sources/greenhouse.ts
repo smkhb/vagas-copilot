@@ -1,0 +1,90 @@
+import { z } from "zod";
+import {
+  BRAZIL_FRIENDLY_LOCATION,
+  GREENHOUSE_COMPANIES,
+  type GreenhouseCompany,
+} from "@/config/companies";
+import { htmlToText } from "@/lib/insights/skills";
+import { fetchJson, sleep } from "./http";
+import type { JobSource, NormalizedJob } from "./types";
+
+// API oficial e pública de leitura do Greenhouse (não precisa de chave).
+const boardUrl = (token: string) =>
+  `https://boards-api.greenhouse.io/v1/boards/${token}/jobs?content=true`;
+
+const greenhouseJobSchema = z.object({
+  id: z.number(),
+  title: z.string(),
+  absolute_url: z.string(),
+  location: z.object({ name: z.string().nullish() }).nullish(),
+  content: z.string().nullish(), // HTML escapado
+  first_published: z.string().nullish(),
+  updated_at: z.string().nullish(),
+});
+
+const greenhouseResponseSchema = z.object({
+  jobs: z.array(greenhouseJobSchema),
+});
+
+type GreenhouseJob = z.infer<typeof greenhouseJobSchema>;
+
+// O Greenhouse não tem um campo de modelo de trabalho: deduzimos pelo local.
+function inferWorkplaceType(location: string): NormalizedJob["workplaceType"] {
+  if (/remote|remoto|home based/i.test(location)) return "remoto";
+  if (/hybrid|h[ií]brido/i.test(location)) return "hibrido";
+  return null;
+}
+
+export function toNormalizedJob(job: GreenhouseJob, company: GreenhouseCompany): NormalizedJob {
+  const location = job.location?.name?.trim() || null;
+  const published = job.first_published ?? job.updated_at;
+  return {
+    source: "greenhouse",
+    externalId: String(job.id),
+    title: job.title.trim(),
+    company: company.name,
+    location,
+    workplaceType: location ? inferWorkplaceType(location) : null,
+    description: htmlToText(job.content ?? ""),
+    url: job.absolute_url,
+    publishedAt: published ? new Date(published) : null,
+    isInternational: company.international,
+  };
+}
+
+// Empresas internacionais: só vagas abertas para quem está no Brasil.
+function isRelevantLocation(job: NormalizedJob): boolean {
+  if (!job.isInternational) return true;
+  return BRAZIL_FRIENDLY_LOCATION.test(job.location ?? "");
+}
+
+export function createGreenhouseSource({
+  companies = GREENHOUSE_COMPANIES,
+  delayMs = 1_000,
+} = {}): JobSource {
+  return {
+    name: "greenhouse",
+    async fetchJobs({ sinceDays }) {
+      const since = Date.now() - sinceDays * 24 * 60 * 60 * 1000;
+      const jobs: NormalizedJob[] = [];
+
+      for (const company of companies) {
+        try {
+          const json = await fetchJson(boardUrl(company.token), { timeoutMs: 20_000 });
+          const { jobs: raw } = greenhouseResponseSchema.parse(json);
+          const relevant = raw
+            .map((job) => toNormalizedJob(job, company))
+            .filter(isRelevantLocation)
+            .filter((job) => !job.publishedAt || job.publishedAt.getTime() >= since);
+          jobs.push(...relevant);
+        } catch (error) {
+          // Uma empresa com problema (token mudou, API fora) não derruba as outras.
+          console.error(`[greenhouse] falha em ${company.token}:`, error);
+        }
+        await sleep(delayMs); // no máximo 1 requisição por segundo
+      }
+
+      return jobs;
+    },
+  };
+}
