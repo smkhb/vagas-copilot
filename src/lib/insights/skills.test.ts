@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractSkills, htmlToText, inferArea, normalizeText } from "./skills";
+import { extractSkills, htmlToText, inferArea, isTechJob, normalizeText } from "./skills";
 
 describe("htmlToText", () => {
   it("decodifica HTML escapado (formato do Greenhouse) e remove as tags", () => {
@@ -65,5 +65,37 @@ describe("inferArea", () => {
     ["Estágio em Desenvolvimento", "outra"],
   ])("%s → %s", (title, area) => {
     expect(inferArea(title)).toBe(area);
+  });
+});
+
+describe("isTechJob", () => {
+  it.each([
+    "Desenvolvedor(a) Back-End Laravel - Júnior (Remoto)",
+    "Pessoa Desenvolvedora Full Stack",
+    "[ENGENHARIA] SENIOR SOFTWARE ENGINEER .NET",
+    "Analista Desenvolvedor Junior",
+    "Estágio em Desenvolvimento de Software",
+    "Programa de Estágio - Inteligência Artificial / Desenvolvimento",
+    "Analista de Dados Jr",
+    "Data Engineer",
+    "Analista de TI",
+    "Desenvolvedor PLSQL",
+  ])("é de tecnologia: %s", (title) => {
+    expect(isTechJob(title)).toBe(true);
+  });
+
+  it.each([
+    "Agente Stone - Consultor(a) Comercial Externo | Suzano/SP",
+    "DESENVOLVEDOR DE MERCADO - região de Balsas MA",
+    "DESENVOLVEDOR DE NEGÓCIOS AUTOMAÇÃO (EXTERNO)",
+    "Programador de manutenção - Caminhões - Esteio/RS",
+    "Programador(a) de Operação",
+    "PROGRAMA JOVEM APRENDIZ | SANTA CRUZ DO SUL - RS",
+    "Sales Executive VTEX ADS",
+    "Growth Marketing Manager",
+    "Técnico De Enfermagem - Telemonitoramento",
+    "Legal intern",
+  ])("não é de tecnologia: %s", (title) => {
+    expect(isTechJob(title)).toBe(false);
   });
 });

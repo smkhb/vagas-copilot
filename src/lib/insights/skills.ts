@@ -87,3 +87,31 @@ export function inferArea(title: string): JobArea {
   const normalized = normalizeText(title);
   return AREA_RULES.find((rule) => rule.pattern.test(normalized))?.area ?? "outra";
 }
+
+// Palavras que indicam vaga de tecnologia no título.
+const TECH_TITLE = [
+  /desenvolvedor|desenvolvedora|developer|\bdev\b/,
+  /software|engineer/,
+  /programador|programadora/,
+  /full[\s-]?stack|front[\s-]?end|back[\s-]?end/,
+  /\bdados\b|\bdata\b|machine learning|inteligencia artificial|\bia\b|\bai\b/,
+  /devops|\bsre\b|\bqa\b|quality assurance|testes? de software/,
+  /mobile|android|\bios\b/,
+  /\bti\b|tecnologia da informacao|analista de sistemas|desenvolvimento de (software|sistemas)/,
+  /estagio (em|de) desenvolvimento/,
+];
+
+// Falsos positivos comuns: "Desenvolvedor de Mercado", "Programador de Manutenção",
+// "Sales Engineer", "Programa Jovem Aprendiz"...
+const NON_TECH_TITLE = [
+  /desenvolvedora? ?(\(a\))? de (mercado|negocios|novos negocios|produto)/,
+  /programadora? ?(\(a\))? de (manutencao|operacao|producao|pcp)|\bcnc\b/,
+  /comercial|vendas|\bsales\b|aprendiz/,
+];
+
+// A vaga é de tecnologia? Decide só pelo título, com regras simples.
+export function isTechJob(title: string): boolean {
+  const normalized = normalizeText(title);
+  if (NON_TECH_TITLE.some((pattern) => pattern.test(normalized))) return false;
+  return TECH_TITLE.some((pattern) => pattern.test(normalized));
+}

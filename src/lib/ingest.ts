@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { extractSkills, inferArea } from "@/lib/insights/skills";
+import { extractSkills, inferArea, isTechJob } from "@/lib/insights/skills";
 import type { NewJob } from "@/lib/db/schema";
 import type { JobSource, NormalizedJob, SearchQuery } from "@/lib/sources/types";
 
@@ -48,6 +48,7 @@ export type SourceResult =
 
 // Roda todas as fontes ao mesmo tempo. allSettled (e não all) garante que,
 // se uma fonte falhar, as outras continuam e o erro aparece no resumo.
+// Também tira repetidas e descarta vagas que não são de tecnologia.
 export async function fetchFromSources(
   sources: JobSource[],
   query: SearchQuery,
@@ -57,7 +58,8 @@ export async function fetchFromSources(
   return results.map((result, i) => {
     const source = sources[i].name;
     if (result.status === "fulfilled") {
-      return { source, ok: true, jobs: dedupeJobs(result.value) };
+      const jobs = dedupeJobs(result.value).filter((job) => isTechJob(job.title));
+      return { source, ok: true, jobs };
     }
     const error = result.reason instanceof Error ? result.reason.message : String(result.reason);
     return { source, ok: false, error };
