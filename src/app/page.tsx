@@ -1,25 +1,35 @@
+import { Suspense } from "react";
+import { LoginButton } from "@/components/login-button";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
-      <h1 className="text-4xl font-semibold tracking-tight">olá 👋</h1>
+      <h1 className="text-4xl font-semibold tracking-tight">Vagas Copilot</h1>
       <p className="max-w-md text-muted-foreground">
-        Vagas Copilot está em construção. Em breve: vagas de dev ranqueadas por
-        aderência ao seu perfil.
+        Encontra vagas de dev compatíveis com o seu perfil, ranqueia por
+        aderência e acompanha suas candidaturas.
       </p>
-      <Button
-        nativeButton={false}
-        render={
-          <a
-            href="https://github.com/smkhb/vagas-copilot"
-            target="_blank"
-            rel="noopener noreferrer"
-          />
-        }
-      >
-        Ver no GitHub
-      </Button>
+      <div className="flex flex-wrap justify-center gap-3">
+        {/* LoginButton lê a URL (?erro=login), então fica dentro de um Suspense. */}
+        <Suspense fallback={<Button size="lg" disabled>Entrar com GitHub</Button>}>
+          <LoginButton />
+        </Suspense>
+        <Button
+          size="lg"
+          variant="outline"
+          nativeButton={false}
+          render={
+            <a
+              href="https://github.com/smkhb/vagas-copilot"
+              target="_blank"
+              rel="noopener noreferrer"
+            />
+          }
+        >
+          Ver no GitHub
+        </Button>
+      </div>
     </main>
   );
 }
