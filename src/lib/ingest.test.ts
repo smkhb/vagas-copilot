@@ -57,4 +57,13 @@ describe("fetchFromSources", () => {
     expect(results[0]).toEqual({ source: "gupy", ok: true, jobs: [job] });
     expect(results[1]).toEqual({ source: "greenhouse", ok: false, error: "API fora do ar" });
   });
+
+  it("descarta vagas que não são de tecnologia", async () => {
+    const sales = { ...job, externalId: "2", title: "Consultor Comercial Externo" };
+    const source: JobSource = { name: "gupy", fetchJobs: async () => [job, sales] };
+
+    const [result] = await fetchFromSources([source], { terms: [], sinceDays: 30 });
+
+    expect(result).toEqual({ source: "gupy", ok: true, jobs: [job] });
+  });
 });
