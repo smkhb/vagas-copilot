@@ -25,4 +25,13 @@ describe("extractCvText", () => {
     expect(text).toContain("Ana Souza");
     expect(text).toContain("React");
   });
+
+  it("não esvazia o buffer recebido (ele ainda é usado no upload)", async () => {
+    const pdf = new Uint8Array(
+      readFileSync(new URL("./__fixtures__/cv-exemplo.pdf", import.meta.url)),
+    );
+    const sizeBefore = pdf.byteLength;
+    await extractCvText(pdf);
+    expect(pdf.byteLength).toBe(sizeBefore);
+  });
 });

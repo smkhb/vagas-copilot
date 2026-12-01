@@ -14,7 +14,10 @@ export function cleanCvText(text: string): string {
 
 // Lê um PDF e devolve o texto de todas as páginas, já limpo.
 export async function extractCvText(pdf: Uint8Array): Promise<string> {
-  const document = await getDocumentProxy(pdf);
+  // O pdf.js (usado pelo unpdf) "transfere" o buffer recebido e o deixa vazio.
+  // Passamos uma cópia para que quem chamou ainda possa usar os bytes
+  // (por exemplo, para enviar o arquivo ao Storage depois).
+  const document = await getDocumentProxy(new Uint8Array(pdf));
   const { text } = await extractText(document, { mergePages: true });
   return cleanCvText(text);
 }
