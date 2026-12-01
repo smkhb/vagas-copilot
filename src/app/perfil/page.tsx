@@ -36,6 +36,9 @@ async function ProfileView() {
           {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
         </div>
         <div className="flex gap-2">
+          <Button nativeButton={false} render={<Link href="/vagas" />}>
+            Ver vagas
+          </Button>
           <Button variant="outline" nativeButton={false} render={<Link href="/onboarding" />}>
             Editar
           </Button>
