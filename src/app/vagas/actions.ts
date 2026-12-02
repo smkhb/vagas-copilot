@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { profiles } from "@/lib/db/schema";
+import { matchRequests } from "@/lib/db/schema";
 import { scoreJobsForUser } from "@/lib/matching/run";
 import { getMyProfile } from "@/lib/profile/queries";
 
@@ -23,17 +23,23 @@ export async function scoreNow(): Promise<ScoreNowState> {
   const profile = await getMyProfile();
   if (!profile) return { error: "Complete seu perfil primeiro." };
 
-  // Rate limit simples: guardamos no perfil quando foi o último pedido.
-  const last = profile.matchesRequestedAt?.getTime() ?? 0;
+  // Rate limit simples: guardamos quando foi o último pedido de cada usuário
+  // numa tabela que só o servidor acessa (ver match_requests no schema).
+  const [lastRequest] = await db
+    .select()
+    .from(matchRequests)
+    .where(eq(matchRequests.userId, user.id));
+  const last = lastRequest?.requestedAt.getTime() ?? 0;
   const waitMs = last + COOLDOWN_MS - Date.now();
   if (waitMs > 0) {
     const minutes = Math.ceil(waitMs / 60_000);
     return { error: `Aguarde ${minutes} min para calcular de novo.` };
   }
+  const now = new Date();
   await db
-    .update(profiles)
-    .set({ matchesRequestedAt: new Date() })
-    .where(eq(profiles.id, user.id));
+    .insert(matchRequests)
+    .values({ userId: user.id, requestedAt: now })
+    .onConflictDoUpdate({ target: matchRequests.userId, set: { requestedAt: now } });
 
   try {
     const summary = await scoreJobsForUser(profile, {

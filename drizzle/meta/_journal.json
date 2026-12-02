@@ -36,6 +36,13 @@
       "when": 1796162863590,
       "tag": "0004_adiciona_matches_requested_at",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796215202653,
+      "tag": "0005_move_rate_limit_para_match_requests",
+      "breakpoints": true
     }
   ]
 }

@@ -47,8 +47,6 @@ export const profiles = pgTable(
       .default("qualquer"),
     cvText: text("cv_text"),
     cvPath: text("cv_path"),
-    // Última vez que o usuário clicou em "Calcular notas agora" (rate limit do botão).
-    matchesRequestedAt: timestamp("matches_requested_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -155,3 +153,15 @@ export const jobMatches = pgTable(
 
 export type JobMatch = typeof jobMatches.$inferSelect;
 export type NewJobMatch = typeof jobMatches.$inferInsert;
+
+// Rate limit do botão "Calcular notas agora": quando cada usuário pediu por último.
+// Fica numa tabela separada (e não em profiles) porque o dono pode editar o
+// próprio perfil pelo Supabase e assim conseguiria zerar o limite.
+// RLS ligado e SEM nenhuma policy = ninguém acessa pelo Supabase;
+// só o servidor, via Drizzle (que usa o usuário dono do banco).
+export const matchRequests = pgTable("match_requests", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
+}).enableRLS();
