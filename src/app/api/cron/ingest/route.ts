@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { DEFAULT_QUERY, fetchFromSources, toJobRow } from "@/lib/ingest";
+import { MARKET_CACHE_TAG } from "@/lib/insights/queries";
 import { upsertJobs } from "@/lib/jobs/save";
 import { createGreenhouseSource } from "@/lib/sources/greenhouse";
 import { createGupySource } from "@/lib/sources/gupy";
@@ -32,6 +34,10 @@ export async function POST(request: NextRequest) {
       summary.push({ source: result.source, ok: false, error: "Falha ao salvar no banco" });
     }
   }
+
+  // Chegaram vagas novas: o cache do /mercado fica velho. "max" = a próxima visita
+  // ainda vê o resultado antigo enquanto o novo é calculado em segundo plano.
+  revalidateTag(MARKET_CACHE_TAG, "max");
 
   const allOk = summary.every((s) => s.ok);
   return NextResponse.json(

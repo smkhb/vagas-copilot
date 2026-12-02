@@ -4,7 +4,7 @@ Webapp que busca vagas de dev compatíveis com o meu perfil, ranqueia por aderê
 
 **🔗 No ar:** https://vagas-copilot.vercel.app
 
-> 🚧 Em construção — fase atual: **5 (Insights)**. A especificação completa está em [`docs/SPEC.md`](docs/SPEC.md).
+> 🚧 Em construção — fase atual: **6 (Vitrine)**. A especificação completa está em [`docs/SPEC.md`](docs/SPEC.md).
 
 ## Rodando localmente
 
