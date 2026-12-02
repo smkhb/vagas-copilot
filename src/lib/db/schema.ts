@@ -18,6 +18,7 @@ import {
   authUid,
   authUsers,
 } from "drizzle-orm/supabase";
+import { STATUSES } from "@/lib/applications/status";
 
 export const seniorityEnum = pgEnum("seniority", ["estagio", "junior"]);
 
@@ -166,13 +167,7 @@ export const matchRequests = pgTable("match_requests", {
   requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
 }).enableRLS();
 
-export const applicationStatusEnum = pgEnum("application_status", [
-  "salva",
-  "aplicada",
-  "entrevista",
-  "oferta",
-  "rejeitada",
-]);
+export const applicationStatusEnum = pgEnum("application_status", STATUSES);
 
 // Candidaturas: as vagas que o usuário salvou e o andamento de cada uma (kanban).
 // Igual a job_matches: pelo Supabase o dono só LÊ; toda escrita passa pelas
@@ -215,4 +210,3 @@ export const applications = pgTable(
 );
 
 export type Application = typeof applications.$inferSelect;
-export type ApplicationStatus = (typeof applicationStatusEnum.enumValues)[number];
