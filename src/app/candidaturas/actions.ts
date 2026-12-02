@@ -1,13 +1,14 @@
 "use server";
 
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { countAiRequestsLastDay, logAiRequest } from "@/lib/ai/usage";
 import { generateCoverLetter, type CoverLetter } from "@/lib/applications/cover-letter";
 import { nextAppliedAt, statusSchema } from "@/lib/applications/status";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { aiRequests, applications, jobMatches, jobs } from "@/lib/db/schema";
+import { applications, jobMatches, jobs } from "@/lib/db/schema";
 import { getMyProfile } from "@/lib/profile/queries";
 
 // Todas as actions: 1) pegam o usuário da sessão, 2) validam a entrada com Zod,
@@ -125,18 +126,7 @@ export async function generateLetter(jobId: string): Promise<GenerateLetterResul
   if (!profile) return { ok: false, error: "Complete seu perfil primeiro." };
 
   // Limite diário: conta as cartas geradas nas últimas 24 h (log em ai_requests).
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const [usage] = await db
-    .select({ total: count() })
-    .from(aiRequests)
-    .where(
-      and(
-        eq(aiRequests.userId, user.id),
-        eq(aiRequests.kind, "carta"),
-        gte(aiRequests.createdAt, since),
-      ),
-    );
-  if ((usage?.total ?? 0) >= MAX_LETTERS_PER_DAY) {
+  if ((await countAiRequestsLastDay(user.id, "carta")) >= MAX_LETTERS_PER_DAY) {
     return { ok: false, error: `Limite de ${MAX_LETTERS_PER_DAY} cartas por dia atingido.` };
   }
 
@@ -147,8 +137,7 @@ export async function generateLetter(jobId: string): Promise<GenerateLetterResul
     .from(jobMatches)
     .where(and(eq(jobMatches.jobId, job.id), eq(jobMatches.userId, user.id)));
 
-  // Registra o pedido ANTES de chamar a IA: mesmo se der erro, a chamada custou.
-  await db.insert(aiRequests).values({ userId: user.id, kind: "carta" });
+  await logAiRequest(user.id, "carta");
 
   let letter: CoverLetter | null;
   try {
