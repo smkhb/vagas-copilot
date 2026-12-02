@@ -43,4 +43,4 @@ docs/SPEC.md
 - Ao terminar uma tarefa: rode lint, typecheck e testes, e me diga o que mudou e o que testar manualmente.
 
 ## Estado atual
-Fase: **3 — Match** (Fases 0–2 concluídas: https://vagas-copilot.vercel.app) (atualize esta linha a cada fase concluída)
+Fase: **4 — Tracker + Carta** (Fases 0–3 concluídas: https://vagas-copilot.vercel.app) (atualize esta linha a cada fase concluída)
