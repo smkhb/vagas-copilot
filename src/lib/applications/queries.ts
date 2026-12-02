@@ -1,0 +1,65 @@
+import "server-only";
+import { and, desc, eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { applications, jobMatches, jobs } from "@/lib/db/schema";
+
+// Todas as consultas recebem o userId de quem chamou (a página pega da sessão
+// com requireUser) e filtram por ele: a conexão do Drizzle ignora o RLS.
+
+// Uma vaga com a nota e a candidatura do usuário (se existirem). Para /vagas/[id].
+export async function getJobDetail(userId: string, jobId: string) {
+  const [row] = await db
+    .select({
+      job: jobs,
+      match: {
+        score: jobMatches.score,
+        reasons: jobMatches.reasons,
+        missingSkills: jobMatches.missingSkills,
+      },
+      application: applications,
+    })
+    .from(jobs)
+    .leftJoin(jobMatches, and(eq(jobMatches.jobId, jobs.id), eq(jobMatches.userId, userId)))
+    .leftJoin(
+      applications,
+      and(eq(applications.jobId, jobs.id), eq(applications.userId, userId)),
+    )
+    .where(eq(jobs.id, jobId))
+    .limit(1);
+  return row ?? null;
+}
+
+export type JobDetail = NonNullable<Awaited<ReturnType<typeof getJobDetail>>>;
+
+// Candidaturas do usuário para o kanban, as mexidas mais recentemente primeiro.
+export async function getMyApplications(userId: string) {
+  return db
+    .select({
+      id: applications.id,
+      status: applications.status,
+      appliedAt: applications.appliedAt,
+      jobId: jobs.id,
+      title: jobs.title,
+      company: jobs.company,
+      score: jobMatches.score,
+    })
+    .from(applications)
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .leftJoin(
+      jobMatches,
+      and(eq(jobMatches.jobId, jobs.id), eq(jobMatches.userId, userId)),
+    )
+    .where(eq(applications.userId, userId))
+    .orderBy(desc(applications.updatedAt));
+}
+
+export type ApplicationCard = Awaited<ReturnType<typeof getMyApplications>>[number];
+
+// Ids das vagas que o usuário já salvou (para o botão "Salvar" de /vagas).
+export async function getSavedJobIds(userId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ jobId: applications.jobId })
+    .from(applications)
+    .where(eq(applications.userId, userId));
+  return new Set(rows.map((r) => r.jobId));
+}

@@ -18,6 +18,7 @@ import {
   authUid,
   authUsers,
 } from "drizzle-orm/supabase";
+import { STATUSES } from "@/lib/applications/status";
 
 export const seniorityEnum = pgEnum("seniority", ["estagio", "junior"]);
 
@@ -165,3 +166,65 @@ export const matchRequests = pgTable("match_requests", {
     .references(() => authUsers.id, { onDelete: "cascade" }),
   requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
 }).enableRLS();
+
+export const applicationStatusEnum = pgEnum("application_status", STATUSES);
+
+// Candidaturas: as vagas que o usuário salvou e o andamento de cada uma (kanban).
+// Igual a job_matches: pelo Supabase o dono só LÊ; toda escrita passa pelas
+// server actions (Drizzle), que conferem o usuário logado.
+export const applications = pgTable(
+  "applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    status: applicationStatusEnum("status").notNull().default("salva"),
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+    // "Por que eu encaixo nesta vaga" (tópicos gerados junto com a carta).
+    fitSummary: jsonb("fit_summary").$type<string[]>(),
+    coverLetter: text("cover_letter"),
+    // Quando a IA gerou a carta pela última vez (usado no limite diário).
+    coverLetterGeneratedAt: timestamp("cover_letter_generated_at", { withTimezone: true }),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    // Uma candidatura por vaga para cada usuário.
+    unique("applications_user_id_job_id_unique").on(table.userId, table.jobId),
+    pgPolicy("applications: dono lê", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = ${authUid}`,
+    }),
+  ],
+);
+
+export type Application = typeof applications.$inferSelect;
+
+// Log das chamadas de IA feitas sob demanda (hoje: geração de carta).
+// Serve para o limite diário: contamos quantas linhas o usuário tem nas últimas 24 h.
+// Igual a match_requests: RLS ligado e sem policy = só o servidor acessa.
+export const aiRequests = pgTable(
+  "ai_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // 'carta'
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("ai_requests_user_id_created_at_idx").on(table.userId, table.createdAt)],
+).enableRLS();

@@ -1,6 +1,6 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { getAnthropicClient } from "@/lib/ai/client";
 import {
   SCORE_SYSTEM_PROMPT,
   buildScoreUserPrompt,
@@ -34,19 +34,10 @@ export function parseScoreResponse(text: string): ScoreResult | null {
   return parsed.success ? parsed.data : null;
 }
 
-// O client é criado só na primeira chamada, para que importar este arquivo
-// (nos testes, por exemplo) não exija ANTHROPIC_API_KEY.
-let client: Anthropic | undefined;
-function getClient(): Anthropic {
-  // O SDK já repete sozinho erros temporários (429, 5xx) até 2 vezes.
-  client ??= new Anthropic({ timeout: 60_000 });
-  return client;
-}
-
 // Uma chamada à IA. Devolve o texto da resposta, ou null se ela não respondeu
 // normalmente (recusou, foi cortada…).
 async function requestScore(profile: ScorePromptProfile, job: ScorePromptJob) {
-  const response = await getClient().messages.create({
+  const response = await getAnthropicClient().messages.create({
     model: SCORE_MODEL,
     max_tokens: 4000,
     // "low": é uma tarefa simples, não precisa de muito raciocínio (e sai mais barato).
