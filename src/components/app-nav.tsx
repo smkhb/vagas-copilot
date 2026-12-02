@@ -4,6 +4,7 @@ import { cn } from "cn";
 const LINKS = [
   { href: "/vagas", label: "Vagas" },
   { href: "/candidaturas", label: "Candidaturas" },
+  { href: "/mercado", label: "Mercado" },
   { href: "/perfil", label: "Perfil" },
 ] as const;
 

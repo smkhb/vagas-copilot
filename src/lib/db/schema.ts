@@ -19,6 +19,7 @@ import {
   authUsers,
 } from "drizzle-orm/supabase";
 import { STATUSES } from "@/lib/applications/status";
+import type { CvAnalysis } from "@/lib/insights/cv-analysis";
 
 export const seniorityEnum = pgEnum("seniority", ["estagio", "junior"]);
 
@@ -48,6 +49,10 @@ export const profiles = pgTable(
       .default("qualquer"),
     cvText: text("cv_text"),
     cvPath: text("cv_path"),
+    // Análise do CV pela IA (Fase 5). Fica null até o usuário pedir e volta a null
+    // quando ele troca o CV, porque a análise antiga não vale mais.
+    cvAnalysis: jsonb("cv_analysis").$type<CvAnalysis>(),
+    cvAnalyzedAt: timestamp("cv_analyzed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

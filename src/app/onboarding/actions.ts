@@ -51,7 +51,9 @@ export async function saveProfile(
     return { error: "Envie seu CV em PDF.", fieldErrors: { cv: ["Obrigatório"] } };
   }
 
-  let cvFields: { cvText: string; cvPath: string } | undefined;
+  let cvFields:
+    | { cvText: string; cvPath: string; cvAnalysis: null; cvAnalyzedAt: null }
+    | undefined;
 
   if (hasNewCv) {
     const cv = cvFileSchema.safeParse(cvInput);
@@ -86,7 +88,8 @@ export async function saveProfile(
       return { error: "Falha ao enviar o CV. Tente de novo em instantes." };
     }
 
-    cvFields = { cvText, cvPath };
+    // CV novo: a análise antiga era do CV anterior, então apagamos.
+    cvFields = { cvText, cvPath, cvAnalysis: null, cvAnalyzedAt: null };
   }
 
   // 4. Cria ou atualiza o perfil ("upsert"). O id vem da sessão, não do formulário.
