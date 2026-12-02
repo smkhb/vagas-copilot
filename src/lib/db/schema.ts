@@ -165,3 +165,54 @@ export const matchRequests = pgTable("match_requests", {
     .references(() => authUsers.id, { onDelete: "cascade" }),
   requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
 }).enableRLS();
+
+export const applicationStatusEnum = pgEnum("application_status", [
+  "salva",
+  "aplicada",
+  "entrevista",
+  "oferta",
+  "rejeitada",
+]);
+
+// Candidaturas: as vagas que o usuário salvou e o andamento de cada uma (kanban).
+// Igual a job_matches: pelo Supabase o dono só LÊ; toda escrita passa pelas
+// server actions (Drizzle), que conferem o usuário logado.
+export const applications = pgTable(
+  "applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    status: applicationStatusEnum("status").notNull().default("salva"),
+    appliedAt: timestamp("applied_at", { withTimezone: true }),
+    // "Por que eu encaixo nesta vaga" (tópicos gerados junto com a carta).
+    fitSummary: jsonb("fit_summary").$type<string[]>(),
+    coverLetter: text("cover_letter"),
+    // Quando a IA gerou a carta pela última vez (usado no limite diário).
+    coverLetterGeneratedAt: timestamp("cover_letter_generated_at", { withTimezone: true }),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    // Uma candidatura por vaga para cada usuário.
+    unique("applications_user_id_job_id_unique").on(table.userId, table.jobId),
+    pgPolicy("applications: dono lê", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = ${authUid}`,
+    }),
+  ],
+);
+
+export type Application = typeof applications.$inferSelect;
+export type ApplicationStatus = (typeof applicationStatusEnum.enumValues)[number];
