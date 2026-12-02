@@ -11,7 +11,7 @@ import { ApplicationPanel } from "./application-panel";
 export default function VagaPage(props: PageProps<"/vagas/[id]">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav />
+      <AppNav current="/vagas" />
       <Suspense fallback={<p className="text-muted-foreground">Carregando vaga…</p>}>
         <JobDetailView params={props.params} />
       </Suspense>

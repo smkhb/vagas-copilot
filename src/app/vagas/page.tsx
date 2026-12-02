@@ -14,7 +14,7 @@ import { ScoreNowButton } from "./score-now-button";
 export default function VagasPage(props: PageProps<"/vagas">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav />
+      <AppNav current="/vagas" />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Vagas para você</h1>
         <p className="text-muted-foreground">Ordenadas pela nota de aderência ao seu perfil.</p>

@@ -1,23 +1,21 @@
-"use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { cn } from "cn";
 
 const LINKS = [
   { href: "/vagas", label: "Vagas" },
   { href: "/candidaturas", label: "Candidaturas" },
   { href: "/perfil", label: "Perfil" },
-];
+] as const;
 
-// Barra de navegação das páginas logadas. Destaca a seção atual.
-export function AppNav() {
-  const pathname = usePathname();
+type Section = (typeof LINKS)[number]["href"];
 
+// Barra de navegação das páginas logadas. Cada página diz qual seção é a atual
+// (em vez de ler a URL), assim o menu é estático e entra no HTML pré-renderizado.
+export function AppNav({ current }: { current: Section }) {
   return (
     <nav aria-label="Principal" className="flex gap-1 text-sm">
       {LINKS.map((link) => {
-        const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
+        const active = link.href === current;
         return (
           <Link
             key={link.href}
