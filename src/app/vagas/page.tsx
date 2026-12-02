@@ -1,24 +1,23 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { AppNav } from "@/components/app-nav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getSavedJobIds } from "@/lib/applications/queries";
 import { parseJobFilters, type JobFilters } from "@/lib/matching/filters";
 import { countMatches, getRankedJobs, type RankedJob } from "@/lib/matching/queries";
 import { getMyProfile } from "@/lib/profile/queries";
+import { SaveJobButton } from "./save-job-button";
 import { ScoreNowButton } from "./score-now-button";
 
 export default function VagasPage(props: PageProps<"/vagas">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Vagas para você</h1>
-          <p className="text-muted-foreground">Ordenadas pela nota de aderência ao seu perfil.</p>
-        </div>
-        <Button variant="ghost" nativeButton={false} render={<Link href="/perfil" />}>
-          Meu perfil
-        </Button>
+      <AppNav />
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Vagas para você</h1>
+        <p className="text-muted-foreground">Ordenadas pela nota de aderência ao seu perfil.</p>
       </div>
 
       {/* Ler a URL e o banco é dinâmico: fica dentro de um Suspense. */}
@@ -34,9 +33,10 @@ async function JobList({ searchParams }: { searchParams: PageProps<"/vagas">["se
   if (!profile) redirect("/onboarding");
 
   const filters = parseJobFilters(await searchParams);
-  const [jobs, total] = await Promise.all([
+  const [jobs, total, savedIds] = await Promise.all([
     getRankedJobs(profile.id, filters),
     countMatches(profile.id),
+    getSavedJobIds(profile.id),
   ]);
 
   return (
@@ -66,7 +66,7 @@ async function JobList({ searchParams }: { searchParams: PageProps<"/vagas">["se
         <ul className="flex flex-col gap-4">
           {jobs.map((job) => (
             <li key={job.id}>
-              <JobCard job={job} />
+              <JobCard job={job} saved={savedIds.has(job.id)} />
             </li>
           ))}
         </ul>
@@ -143,7 +143,7 @@ function scoreClass(score: number): string {
   return "bg-muted text-muted-foreground";
 }
 
-function JobCard({ job }: { job: RankedJob }) {
+function JobCard({ job, saved }: { job: RankedJob; saved: boolean }) {
   const details = [
     job.company,
     job.location,
@@ -161,7 +161,11 @@ function JobCard({ job }: { job: RankedJob }) {
           {job.score}
         </div>
         <div className="min-w-0 flex-1">
-          <CardTitle className="leading-snug">{job.title}</CardTitle>
+          <CardTitle className="leading-snug">
+            <Link href={`/vagas/${job.id}`} className="hover:underline">
+              {job.title}
+            </Link>
+          </CardTitle>
           <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>
         </div>
       </CardHeader>
@@ -177,15 +181,26 @@ function JobCard({ job }: { job: RankedJob }) {
             {job.missingSkills.join(", ")}
           </p>
         )}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground capitalize">{job.source}</span>
-          <Button
-            size="sm"
-            nativeButton={false}
-            render={<a href={job.url} target="_blank" rel="noopener noreferrer" />}
-          >
-            Abrir vaga
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <SaveJobButton jobId={job.id} saved={saved} />
+            <Button
+              size="sm"
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={`/vagas/${job.id}`} />}
+            >
+              Detalhes e carta
+            </Button>
+            <Button
+              size="sm"
+              nativeButton={false}
+              render={<a href={job.url} target="_blank" rel="noopener noreferrer" />}
+            >
+              Abrir vaga
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

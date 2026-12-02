@@ -1,0 +1,103 @@
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { z } from "zod";
+import { AppNav } from "@/components/app-nav";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getJobDetail } from "@/lib/applications/queries";
+import { requireUser } from "@/lib/auth";
+import { ApplicationPanel } from "./application-panel";
+
+export default function VagaPage(props: PageProps<"/vagas/[id]">) {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
+      <AppNav />
+      <Suspense fallback={<p className="text-muted-foreground">Carregando vaga…</p>}>
+        <JobDetailView params={props.params} />
+      </Suspense>
+    </main>
+  );
+}
+
+const WORKPLACE_LABEL: Record<string, string> = {
+  remoto: "Remoto",
+  hibrido: "Híbrido",
+  presencial: "Presencial",
+};
+
+async function JobDetailView({ params }: { params: PageProps<"/vagas/[id]">["params"] }) {
+  const user = await requireUser();
+  const { id } = await params;
+  // O id vem da URL: se não for um uuid, nem consulta o banco.
+  if (!z.uuid().safeParse(id).success) notFound();
+
+  const detail = await getJobDetail(user.id, id);
+  if (!detail) notFound();
+  const { job, match, application } = detail;
+
+  const info = [
+    job.company,
+    job.location,
+    job.workplaceType ? WORKPLACE_LABEL[job.workplaceType] : null,
+    job.isInternational ? "Internacional" : null,
+  ].filter(Boolean);
+
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
+          <p className="text-muted-foreground">{info.join(" · ")}</p>
+        </div>
+        <Button
+          nativeButton={false}
+          render={<a href={job.url} target="_blank" rel="noopener noreferrer" />}
+        >
+          Abrir vaga
+        </Button>
+      </div>
+
+      {match ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Nota {match.score}/100</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 text-sm">
+            <ul className="list-disc space-y-1 pl-5">
+              {match.reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+            {match.missingSkills.length > 0 && (
+              <p>
+                <span className="text-muted-foreground">Skills que faltam: </span>
+                {match.missingSkills.join(", ")}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <p className="text-sm text-muted-foreground">Esta vaga ainda não tem nota para você.</p>
+      )}
+
+      <ApplicationPanel
+        jobId={job.id}
+        status={application?.status ?? null}
+        fitSummary={application?.fitSummary ?? null}
+        coverLetter={application?.coverLetter ?? null}
+        notes={application?.notes ?? null}
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Descrição</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="max-h-[32rem] overflow-auto whitespace-pre-wrap text-sm">
+            {job.description}
+          </p>
+        </CardContent>
+      </Card>
+    </>
+  );
+}

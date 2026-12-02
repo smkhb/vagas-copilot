@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
+import { AppNav } from "@/components/app-nav";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getMyProfile } from "@/lib/profile/queries";
@@ -17,6 +18,7 @@ const WORKPLACE_LABEL = {
 export default function PerfilPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6 sm:py-12">
+      <AppNav />
       <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
         <ProfileView />
       </Suspense>
@@ -36,9 +38,6 @@ async function ProfileView() {
           {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
         </div>
         <div className="flex gap-2">
-          <Button nativeButton={false} render={<Link href="/vagas" />}>
-            Ver vagas
-          </Button>
           <Button variant="outline" nativeButton={false} render={<Link href="/onboarding" />}>
             Editar
           </Button>
