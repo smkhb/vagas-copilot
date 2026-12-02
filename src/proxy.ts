@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Rotas que exigem login.
-const PROTECTED_PATHS = ["/onboarding", "/perfil", "/vagas"];
+const PROTECTED_PATHS = ["/onboarding", "/perfil", "/vagas", "/candidaturas"];
 
 // Roda antes de cada requisição. Duas tarefas:
 // 1. Renovar o token de sessão do Supabase (grava cookies novos se preciso).
