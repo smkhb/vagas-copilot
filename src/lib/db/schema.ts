@@ -210,3 +210,21 @@ export const applications = pgTable(
 );
 
 export type Application = typeof applications.$inferSelect;
+
+// Log das chamadas de IA feitas sob demanda (hoje: geração de carta).
+// Serve para o limite diário: contamos quantas linhas o usuário tem nas últimas 24 h.
+// Igual a match_requests: RLS ligado e sem policy = só o servidor acessa.
+export const aiRequests = pgTable(
+  "ai_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // 'carta'
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("ai_requests_user_id_created_at_idx").on(table.userId, table.createdAt)],
+).enableRLS();
