@@ -18,7 +18,7 @@ const WORKPLACE_LABEL = {
 export default function PerfilPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav />
+      <AppNav current="/perfil" />
       <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
         <ProfileView />
       </Suspense>
