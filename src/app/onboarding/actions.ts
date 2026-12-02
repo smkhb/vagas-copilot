@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { extractCvText } from "@/lib/cv/extract";
+import { clearMatchesForUser } from "@/lib/matching/run";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { cvFileSchema, profileFormSchema } from "@/lib/profile/schema";
@@ -94,6 +95,11 @@ export async function saveProfile(
     .insert(profiles)
     .values({ id: user.id, ...values })
     .onConflictDoUpdate({ target: profiles.id, set: values });
+
+  // 5. As notas das vagas foram calculadas com o perfil antigo: apaga para recalcular.
+  if (existing) {
+    await clearMatchesForUser(user.id);
+  }
 
   redirect("/perfil");
 }
