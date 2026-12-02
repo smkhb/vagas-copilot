@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  index,
+  integer,
+  jsonb,
   pgEnum,
   pgPolicy,
   pgTable,
@@ -114,3 +117,51 @@ export const jobs = pgTable(
 
 export type Job = typeof jobs.$inferSelect;
 export type NewJob = typeof jobs.$inferInsert;
+
+// Nota que a IA deu para uma vaga, para um usuário. Cada par (usuário, vaga)
+// tem no máximo uma nota. Só o servidor grava (rota de cron / action, via Drizzle);
+// pelo Supabase, o usuário só consegue ler as próprias notas.
+export const jobMatches = pgTable(
+  "job_matches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(), // 0–100
+    reasons: jsonb("reasons").$type<string[]>().notNull(),
+    missingSkills: text("missing_skills").array().notNull().default(sql`'{}'`),
+    model: text("model").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("job_matches_user_id_job_id_unique").on(table.userId, table.jobId),
+    // A lista de /vagas busca "as notas deste usuário, da maior para a menor".
+    index("job_matches_user_id_score_idx").on(table.userId, table.score),
+    pgPolicy("job_matches: dono lê", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = ${authUid}`,
+    }),
+  ],
+);
+
+export type JobMatch = typeof jobMatches.$inferSelect;
+export type NewJobMatch = typeof jobMatches.$inferInsert;
+
+// Rate limit do botão "Calcular notas agora": quando cada usuário pediu por último.
+// Fica numa tabela separada (e não em profiles) porque o dono pode editar o
+// próprio perfil pelo Supabase e assim conseguiria zerar o limite.
+// RLS ligado e SEM nenhuma policy = ninguém acessa pelo Supabase;
+// só o servidor, via Drizzle (que usa o usuário dono do banco).
+export const matchRequests = pgTable("match_requests", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull(),
+}).enableRLS();
