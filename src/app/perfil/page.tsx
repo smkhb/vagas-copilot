@@ -39,9 +39,11 @@ async function ProfileView() {
           {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" nativeButton={false} render={<Link href="/onboarding" />}>
-            Editar
-          </Button>
+          {!profile.isDemo && (
+            <Button variant="outline" nativeButton={false} render={<Link href="/onboarding" />}>
+              Editar
+            </Button>
+          )}
           <form action={signOut}>
             <Button type="submit" variant="ghost">
               Sair
@@ -70,7 +72,7 @@ async function ProfileView() {
         </CardContent>
       </Card>
 
-      {profile.cvText && <CvAnalysisCard initial={profile.cvAnalysis} />}
+      {profile.cvText && <CvAnalysisCard initial={profile.cvAnalysis} canAnalyze={!profile.isDemo} />}
 
       <Card>
         <CardHeader>

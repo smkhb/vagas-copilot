@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { countAiRequestsLastDay, logAiRequest } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { profiles } from "@/lib/db/schema";
 import { analyzeCv, type CvAnalysis } from "@/lib/insights/cv-analysis";
 import { getMyProfile } from "@/lib/profile/queries";
@@ -19,6 +20,7 @@ export async function analyzeMyCv(): Promise<AnalyzeCvResult> {
   const user = await requireUser();
   const profile = await getMyProfile();
   if (!profile?.cvText) return { ok: false, error: "Envie seu CV primeiro." };
+  if (profile.isDemo) return { ok: false, error: DEMO_BLOCKED_ERROR };
 
   if ((await countAiRequestsLastDay(user.id, "cv_analysis")) >= MAX_CV_ANALYSES_PER_DAY) {
     return { ok: false, error: `Limite de ${MAX_CV_ANALYSES_PER_DAY} análises por dia atingido.` };
