@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { extractCvText } from "@/lib/cv/extract";
 import { clearMatchesForUser } from "@/lib/matching/run";
 import { db } from "@/lib/db";
+import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { profiles } from "@/lib/db/schema";
 import { cvFileSchema, profileFormSchema } from "@/lib/profile/schema";
 import { getMyProfile } from "@/lib/profile/queries";
@@ -44,6 +45,7 @@ export async function saveProfile(
 
   // 3. O CV é obrigatório no primeiro envio e opcional depois (para trocar).
   const existing = await getMyProfile();
+  if (existing?.isDemo) return { error: DEMO_BLOCKED_ERROR };
   const cvInput = formData.get("cv");
   const hasNewCv = cvInput instanceof File && cvInput.size > 0;
 

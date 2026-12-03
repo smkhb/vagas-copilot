@@ -15,6 +15,7 @@ type Props = {
   fitSummary: string[] | null;
   coverLetter: string | null;
   notes: string | null;
+  canGenerate: boolean; // false no modo demo: a IA fica desativada
 };
 
 const selectClass =
@@ -109,9 +110,15 @@ export function ApplicationPanel(props: Props) {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Carta de apresentação</CardTitle>
-          <Button variant={letter ? "outline" : "default"} disabled={isGenerating} onClick={generate}>
-            {isGenerating ? "Gerando… (até 1 min)" : letter ? "Gerar de novo" : "Gerar carta"}
-          </Button>
+          {props.canGenerate && (
+            <Button
+              variant={letter ? "outline" : "default"}
+              disabled={isGenerating}
+              onClick={generate}
+            >
+              {isGenerating ? "Gerando… (até 1 min)" : letter ? "Gerar de novo" : "Gerar carta"}
+            </Button>
+          )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {summary && (
@@ -140,19 +147,22 @@ export function ApplicationPanel(props: Props) {
                 <Button variant="secondary" onClick={copyLetter}>
                   Copiar
                 </Button>
-                <Button
-                  variant="outline"
-                  disabled={isSaving}
-                  onClick={() => save({ coverLetter: letter }, "Carta salva")}
-                >
-                  Salvar edição
-                </Button>
+                {props.canGenerate && (
+                  <Button
+                    variant="outline"
+                    disabled={isSaving}
+                    onClick={() => save({ coverLetter: letter }, "Carta salva")}
+                  >
+                    Salvar edição
+                  </Button>
+                )}
               </div>
             </>
           ) : (
             <p className="text-sm text-muted-foreground">
-              A IA escreve uma carta curta usando só o que está no seu CV. Você revisa, edita e cola
-              no formulário da vaga.
+              {props.canGenerate
+                ? "A IA escreve uma carta curta usando só o que está no seu CV. Você revisa, edita e cola no formulário da vaga."
+                : "No modo demo a geração de carta está desativada. Veja as vagas em “Candidaturas”: algumas já têm carta pronta."}
             </p>
           )}
         </CardContent>

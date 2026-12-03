@@ -1,10 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppNav } from "@/components/app-nav";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { getMyApplications } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
 import { Kanban } from "./kanban";
+
+export const metadata: Metadata = { title: "Candidaturas" };
 
 export default function CandidaturasPage() {
   return (
@@ -13,10 +16,15 @@ export default function CandidaturasPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Candidaturas</h1>
         <p className="text-muted-foreground">
-          Arraste os cards entre as colunas (ou use o seletor de status em cada card).
+          Arraste os cards entre as colunas (ou use o seletor de status em cada
+          card).
         </p>
       </div>
-      <Suspense fallback={<p className="text-muted-foreground">Carregando candidaturas…</p>}>
+      <Suspense
+        fallback={
+          <p className="text-muted-foreground">Carregando candidaturas…</p>
+        }
+      >
         <Board />
       </Suspense>
     </main>
@@ -32,11 +40,12 @@ async function Board() {
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
         <p className="font-medium">Nenhuma candidatura ainda</p>
         <p className="max-w-sm text-sm text-muted-foreground">
-          Salve vagas na lista ou gere uma carta: elas aparecem aqui para você acompanhar.
+          Salve vagas na lista ou gere uma carta: elas aparecem aqui para você
+          acompanhar.
         </p>
-        <Button nativeButton={false} render={<Link href="/vagas" />}>
+        <Link href="/vagas" className={buttonVariants()}>
           Ver vagas
-        </Button>
+        </Link>
       </div>
     );
   }

@@ -8,6 +8,7 @@ import { generateCoverLetter, type CoverLetter } from "@/lib/applications/cover-
 import { nextAppliedAt, statusSchema } from "@/lib/applications/status";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { applications, jobMatches, jobs } from "@/lib/db/schema";
 import { getMyProfile } from "@/lib/profile/queries";
 
@@ -101,6 +102,10 @@ export async function saveTexts(input: {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
   }
   if (!(await jobExists(parsed.data.jobId))) return { ok: false, error: "Vaga não encontrada." };
+  // No demo, as cartas prontas não podem ser sobrescritas (o reset diário não as recria).
+  if (parsed.data.coverLetter !== undefined && (await getMyProfile())?.isDemo) {
+    return { ok: false, error: DEMO_BLOCKED_ERROR };
+  }
 
   const applicationId = await ensureApplication(user.id, parsed.data.jobId);
   await db
@@ -124,6 +129,7 @@ export async function generateLetter(jobId: string): Promise<GenerateLetterResul
 
   const profile = await getMyProfile();
   if (!profile) return { ok: false, error: "Complete seu perfil primeiro." };
+  if (profile.isDemo) return { ok: false, error: DEMO_BLOCKED_ERROR };
 
   // Limite diário: conta as cartas geradas nas últimas 24 h (log em ai_requests).
   if ((await countAiRequestsLastDay(user.id, "carta")) >= MAX_LETTERS_PER_DAY) {
