@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
 import { AppNav } from "@/components/app-nav";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getMyProfile } from "@/lib/profile/queries";
 import { CvAnalysisCard } from "./cv-analysis-card";
@@ -38,14 +38,21 @@ async function ProfileView() {
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{profile.fullName}</h1>
-          {profile.headline && <p className="text-muted-foreground">{profile.headline}</p>}
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {profile.fullName}
+          </h1>
+          {profile.headline && (
+            <p className="text-muted-foreground">{profile.headline}</p>
+          )}
         </div>
         <div className="flex gap-2">
           {!profile.isDemo && (
-            <Button variant="outline" nativeButton={false} render={<Link href="/onboarding" />}>
+            <Link
+              href="/onboarding"
+              className={buttonVariants({ variant: "outline" })}
+            >
               Editar
-            </Button>
+            </Link>
           )}
           <form action={signOut}>
             <Button type="submit" variant="ghost">
@@ -70,12 +77,21 @@ async function ProfileView() {
             <dt className="text-muted-foreground">Skills</dt>
             <dd>{profile.skills.join(", ")}</dd>
             <dt className="text-muted-foreground">Cidades</dt>
-            <dd>{profile.locations.length > 0 ? profile.locations.join(", ") : "—"}</dd>
+            <dd>
+              {profile.locations.length > 0
+                ? profile.locations.join(", ")
+                : "—"}
+            </dd>
           </dl>
         </CardContent>
       </Card>
 
-      {profile.cvText && <CvAnalysisCard initial={profile.cvAnalysis} canAnalyze={!profile.isDemo} />}
+      {profile.cvText && (
+        <CvAnalysisCard
+          initial={profile.cvAnalysis}
+          canAnalyze={!profile.isDemo}
+        />
+      )}
 
       <Card>
         <CardHeader>
@@ -88,7 +104,10 @@ async function ProfileView() {
             </pre>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Nenhum CV enviado ainda. <Link href="/onboarding" className="underline">Enviar agora</Link>
+              Nenhum CV enviado ainda.{" "}
+              <Link href="/onboarding" className="underline">
+                Enviar agora
+              </Link>
             </p>
           )}
         </CardContent>
