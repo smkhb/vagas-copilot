@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { matchRequests } from "@/lib/db/schema";
 import { scoreJobsForUser } from "@/lib/matching/run";
 import { getMyProfile } from "@/lib/profile/queries";
@@ -22,6 +23,7 @@ export async function scoreNow(): Promise<ScoreNowState> {
   const user = await requireUser();
   const profile = await getMyProfile();
   if (!profile) return { error: "Complete seu perfil primeiro." };
+  if (profile.isDemo) return { error: DEMO_BLOCKED_ERROR };
 
   // Rate limit simples: guardamos quando foi o último pedido de cada usuário
   // numa tabela que só o servidor acessa (ver match_requests no schema).

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getJobDetail } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
+import { getMyProfile } from "@/lib/profile/queries";
 import { ApplicationPanel } from "./application-panel";
 
 export default function VagaPage(props: PageProps<"/vagas/[id]">) {
@@ -31,7 +32,7 @@ async function JobDetailView({ params }: { params: PageProps<"/vagas/[id]">["par
   // O id vem da URL: se não for um uuid, nem consulta o banco.
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const detail = await getJobDetail(user.id, id);
+  const [detail, profile] = await Promise.all([getJobDetail(user.id, id), getMyProfile()]);
   if (!detail) notFound();
   const { job, match, application } = detail;
 
@@ -86,6 +87,7 @@ async function JobDetailView({ params }: { params: PageProps<"/vagas/[id]">["par
         fitSummary={application?.fitSummary ?? null}
         coverLetter={application?.coverLetter ?? null}
         notes={application?.notes ?? null}
+        canGenerate={!profile?.isDemo}
       />
 
       <Card>

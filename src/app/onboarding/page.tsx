@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getMyProfile } from "@/lib/profile/queries";
 import { ProfileForm } from "./profile-form";
@@ -21,6 +22,8 @@ export default function OnboardingPage() {
 
 async function OnboardingForm() {
   const profile = await getMyProfile();
+  // O perfil demo é compartilhado: ninguém edita.
+  if (profile?.isDemo) redirect("/perfil");
 
   return (
     <ProfileForm

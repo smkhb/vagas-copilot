@@ -43,7 +43,7 @@ async function JobList({ searchParams }: { searchParams: PageProps<"/vagas">["se
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterForm filters={filters} />
-        {total > 0 && <ScoreNowButton />}
+        {total > 0 && !profile.isDemo && <ScoreNowButton />}
       </div>
 
       {total === 0 ? (
