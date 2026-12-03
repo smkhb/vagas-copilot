@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "demo:seed": "node --env-file=.env.local scripts/seed-demo.mjs"
+    "demo:seed": "node --env-file=.env.local scripts/seed-demo.mjs",
+    "demo:gif": "node scripts/record-demo.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
