@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -7,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getMyProfile } from "@/lib/profile/queries";
 import { CvAnalysisCard } from "./cv-analysis-card";
+
+export const metadata: Metadata = { title: "Perfil" };
 
 const SENIORITY_LABEL = { estagio: "Estágio", junior: "Júnior" } as const;
 const WORKPLACE_LABEL = {

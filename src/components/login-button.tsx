@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
-export function LoginButton() {
+export function LoginButton({ variant = "default" }: { variant?: "default" | "outline" }) {
   const [loading, setLoading] = useState(false);
   const searchParams = useSearchParams();
 
@@ -32,7 +32,7 @@ export function LoginButton() {
   }
 
   return (
-    <Button size="lg" onClick={handleLogin} disabled={loading}>
+    <Button size="lg" variant={variant} onClick={handleLogin} disabled={loading}>
       {loading ? "Abrindo o GitHub…" : "Entrar com GitHub"}
     </Button>
   );

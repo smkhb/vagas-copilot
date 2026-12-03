@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -8,6 +9,8 @@ import { getJobDetail } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
 import { getMyProfile } from "@/lib/profile/queries";
 import { ApplicationPanel } from "./application-panel";
+
+export const metadata: Metadata = { title: "Detalhe da vaga" };
 
 export default function VagaPage(props: PageProps<"/vagas/[id]">) {
   return (
