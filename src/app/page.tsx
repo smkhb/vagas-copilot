@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { signInDemo } from "@/app/auth/actions";
 import { LoginButton } from "@/components/login-button";
 import { Button } from "@/components/ui/button";
 
@@ -15,6 +16,12 @@ export default function Home() {
         <Suspense fallback={<Button size="lg" disabled>Entrar com GitHub</Button>}>
           <LoginButton />
         </Suspense>
+        {/* Form comum chamando uma server action: funciona até sem JavaScript. */}
+        <form action={signInDemo}>
+          <Button type="submit" size="lg" variant="secondary">
+            Ver demo
+          </Button>
+        </form>
         <Button
           size="lg"
           variant="outline"
