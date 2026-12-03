@@ -1,0 +1,50 @@
+import { expect, test, type Page } from "@playwright/test";
+import { enterDemo } from "./helpers";
+
+test("recrutador entra no demo, vê vagas com nota e abre o detalhe", async ({ page }) => {
+  await enterDemo(page);
+
+  await expect(page.getByRole("heading", { name: "Vagas para você" })).toBeVisible();
+  // Cada vaga mostra a nota num quadrado com aria-label "Nota X de 100".
+  await expect(page.getByLabel(/^Nota \d+ de 100$/).first()).toBeVisible();
+
+  await page.getByRole("link", { name: "Detalhes e carta" }).first().click();
+  await expect(page).toHaveURL(/\/vagas\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("Carta de apresentação", { exact: true })).toBeVisible();
+  // A vaga de maior nota vem com uma carta pronta, gerada pelo seed.
+  await expect(page.getByRole("textbox", { name: "Carta" })).not.toBeEmpty();
+  // No demo a IA fica desligada: não há botão de gerar carta.
+  await expect(page.getByRole("button", { name: /Gerar/ })).toHaveCount(0);
+});
+
+// Muda o status pelo seletor do card (o mesmo efeito de arrastar, mas estável no teste)
+// e espera a server action responder: a tela muda na hora, o banco só um pouco depois.
+async function moveCard(page: Page, href: string, status: string) {
+  const card = page.locator("article").filter({ has: page.locator(`a[href="${href}"]`) });
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+  await card.getByRole("combobox").selectOption(status);
+  await saved;
+}
+
+test("recrutador move um card no kanban e vê o mercado", async ({ page }) => {
+  await enterDemo(page);
+  await page.getByRole("link", { name: "Candidaturas" }).click();
+
+  const salva = page.getByRole("region", { name: "Salva" });
+  const oferta = page.getByRole("region", { name: "Oferta" });
+  // Identifica o card pelo link da vaga (o título pode se repetir entre vagas).
+  const href = (await salva.locator("article a").first().getAttribute("href"))!;
+
+  await moveCard(page, href, "oferta");
+  // Recarrega: a mudança foi salva no banco, não só na tela.
+  await page.reload();
+  await expect(oferta.locator(`a[href="${href}"]`)).toBeVisible();
+
+  // Devolve o card para onde estava, para não bagunçar o demo.
+  await moveCard(page, href, "salva");
+  await page.reload();
+  await expect(salva.locator(`a[href="${href}"]`)).toBeVisible();
+
+  await page.getByRole("link", { name: "Mercado" }).click();
+  await expect(page.getByText("3 skills para estudar")).toBeVisible();
+});
