@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -8,6 +9,8 @@ import { areasForRoles, computeSkillGaps, type SkillStat } from "@/lib/insights/
 import { getMarketJobs } from "@/lib/insights/queries";
 import type { JobArea } from "@/lib/insights/skills";
 import { getMyProfile } from "@/lib/profile/queries";
+
+export const metadata: Metadata = { title: "Mercado" };
 
 const AREA_LABEL: Record<JobArea, string> = {
   frontend: "Front-end",

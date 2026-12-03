@@ -1,18 +1,24 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { AppNav } from "@/components/app-nav";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getJobDetail } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
+import { getMyProfile } from "@/lib/profile/queries";
 import { ApplicationPanel } from "./application-panel";
+
+export const metadata: Metadata = { title: "Detalhe da vaga" };
 
 export default function VagaPage(props: PageProps<"/vagas/[id]">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
       <AppNav current="/vagas" />
-      <Suspense fallback={<p className="text-muted-foreground">Carregando vaga…</p>}>
+      <Suspense
+        fallback={<p className="text-muted-foreground">Carregando vaga…</p>}
+      >
         <JobDetailView params={props.params} />
       </Suspense>
     </main>
@@ -25,13 +31,20 @@ const WORKPLACE_LABEL: Record<string, string> = {
   presencial: "Presencial",
 };
 
-async function JobDetailView({ params }: { params: PageProps<"/vagas/[id]">["params"] }) {
+async function JobDetailView({
+  params,
+}: {
+  params: PageProps<"/vagas/[id]">["params"];
+}) {
   const user = await requireUser();
   const { id } = await params;
   // O id vem da URL: se não for um uuid, nem consulta o banco.
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const detail = await getJobDetail(user.id, id);
+  const [detail, profile] = await Promise.all([
+    getJobDetail(user.id, id),
+    getMyProfile(),
+  ]);
   if (!detail) notFound();
   const { job, match, application } = detail;
 
@@ -49,12 +62,14 @@ async function JobDetailView({ params }: { params: PageProps<"/vagas/[id]">["par
           <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
           <p className="text-muted-foreground">{info.join(" · ")}</p>
         </div>
-        <Button
-          nativeButton={false}
-          render={<a href={job.url} target="_blank" rel="noopener noreferrer" />}
+        <a
+          href={job.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={buttonVariants()}
         >
           Abrir vaga
-        </Button>
+        </a>
       </div>
 
       {match ? (
@@ -70,14 +85,18 @@ async function JobDetailView({ params }: { params: PageProps<"/vagas/[id]">["par
             </ul>
             {match.missingSkills.length > 0 && (
               <p>
-                <span className="text-muted-foreground">Skills que faltam: </span>
+                <span className="text-muted-foreground">
+                  Skills que faltam:{" "}
+                </span>
                 {match.missingSkills.join(", ")}
               </p>
             )}
           </CardContent>
         </Card>
       ) : (
-        <p className="text-sm text-muted-foreground">Esta vaga ainda não tem nota para você.</p>
+        <p className="text-sm text-muted-foreground">
+          Esta vaga ainda não tem nota para você.
+        </p>
       )}
 
       <ApplicationPanel
@@ -86,6 +105,7 @@ async function JobDetailView({ params }: { params: PageProps<"/vagas/[id]">["par
         fitSummary={application?.fitSummary ?? null}
         coverLetter={application?.coverLetter ?? null}
         notes={application?.notes ?? null}
+        canGenerate={!profile?.isDemo}
       />
 
       <Card>

@@ -14,7 +14,14 @@ const SECTIONS = [
 ] as const;
 
 // Card da análise do CV. A análise só roda quando o usuário clica no botão.
-export function CvAnalysisCard({ initial }: { initial: CvAnalysis | null }) {
+// canAnalyze = false no modo demo: mostra a análise pronta, sem o botão.
+export function CvAnalysisCard({
+  initial,
+  canAnalyze,
+}: {
+  initial: CvAnalysis | null;
+  canAnalyze: boolean;
+}) {
   const [analysis, setAnalysis] = useState(initial);
   const [isPending, startTransition] = useTransition();
 
@@ -31,9 +38,11 @@ export function CvAnalysisCard({ initial }: { initial: CvAnalysis | null }) {
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>Análise do CV</CardTitle>
-        <Button variant={analysis ? "outline" : "default"} disabled={isPending} onClick={analyze}>
-          {isPending ? "Analisando… (até 1 min)" : analysis ? "Analisar de novo" : "Analisar CV"}
-        </Button>
+        {canAnalyze && (
+          <Button variant={analysis ? "outline" : "default"} disabled={isPending} onClick={analyze}>
+            {isPending ? "Analisando… (até 1 min)" : analysis ? "Analisar de novo" : "Analisar CV"}
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-5 text-sm">
         {!analysis ? (

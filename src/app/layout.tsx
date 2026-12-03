@@ -14,7 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vagas Copilot",
+  // Cada página define só o próprio título; o template completa: "Vagas · Vagas Copilot".
+  title: { default: "Vagas Copilot", template: "%s · Vagas Copilot" },
   description:
     "Encontra vagas de dev compatíveis com o seu perfil, ranqueia com IA e acompanha suas candidaturas.",
 };
