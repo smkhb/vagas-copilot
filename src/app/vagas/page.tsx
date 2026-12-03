@@ -3,11 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppNav } from "@/components/app-nav";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSavedJobIds } from "@/lib/applications/queries";
 import { parseJobFilters, type JobFilters } from "@/lib/matching/filters";
-import { countMatches, getRankedJobs, type RankedJob } from "@/lib/matching/queries";
+import {
+  countMatches,
+  getRankedJobs,
+  type RankedJob,
+} from "@/lib/matching/queries";
 import { getMyProfile } from "@/lib/profile/queries";
 import { SaveJobButton } from "./save-job-button";
 import { ScoreNowButton } from "./score-now-button";
@@ -19,19 +23,29 @@ export default function VagasPage(props: PageProps<"/vagas">) {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
       <AppNav current="/vagas" />
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Vagas para você</h1>
-        <p className="text-muted-foreground">Ordenadas pela nota de aderência ao seu perfil.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Vagas para você
+        </h1>
+        <p className="text-muted-foreground">
+          Ordenadas pela nota de aderência ao seu perfil.
+        </p>
       </div>
 
       {/* Ler a URL e o banco é dinâmico: fica dentro de um Suspense. */}
-      <Suspense fallback={<p className="text-muted-foreground">Carregando vagas…</p>}>
+      <Suspense
+        fallback={<p className="text-muted-foreground">Carregando vagas…</p>}
+      >
         <JobList searchParams={props.searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function JobList({ searchParams }: { searchParams: PageProps<"/vagas">["searchParams"] }) {
+async function JobList({
+  searchParams,
+}: {
+  searchParams: PageProps<"/vagas">["searchParams"];
+}) {
   const profile = await getMyProfile();
   if (!profile) redirect("/onboarding");
 
@@ -60,9 +74,12 @@ async function JobList({ searchParams }: { searchParams: PageProps<"/vagas">["se
           title="Nenhuma vaga com esses filtros"
           text="Tente diminuir a nota mínima ou limpar os filtros."
           action={
-            <Button variant="outline" nativeButton={false} render={<Link href="/vagas" />}>
+            <Link
+              href="/vagas"
+              className={buttonVariants({ variant: "outline" })}
+            >
               Limpar filtros
-            </Button>
+            </Link>
           }
         />
       ) : (
@@ -99,7 +116,11 @@ function FilterForm({ filters }: { filters: JobFilters }) {
         <option value="gupy">Gupy</option>
         <option value="greenhouse">Greenhouse</option>
       </FilterSelect>
-      <FilterSelect label="Nota mínima" name="min" value={filters.min?.toString()}>
+      <FilterSelect
+        label="Nota mínima"
+        name="min"
+        value={filters.min?.toString()}
+      >
         <option value="50">50+</option>
         <option value="70">70+</option>
         <option value="85">85+</option>
@@ -141,8 +162,10 @@ const WORKPLACE_LABEL: Record<string, string> = {
 
 // Verde para nota alta, amarelo para média, cinza para baixa.
 function scoreClass(score: number): string {
-  if (score >= 80) return "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200";
-  if (score >= 60) return "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200";
+  if (score >= 80)
+    return "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200";
+  if (score >= 60)
+    return "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200";
   return "bg-muted text-muted-foreground";
 }
 
@@ -185,24 +208,25 @@ function JobCard({ job, saved }: { job: RankedJob; saved: boolean }) {
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground capitalize">{job.source}</span>
+          <span className="text-xs text-muted-foreground capitalize">
+            {job.source}
+          </span>
           <div className="flex flex-wrap gap-2">
             <SaveJobButton jobId={job.id} saved={saved} />
-            <Button
-              size="sm"
-              variant="outline"
-              nativeButton={false}
-              render={<Link href={`/vagas/${job.id}`} />}
+            <Link
+              href={`/vagas/${job.id}`}
+              className={buttonVariants({ size: "sm", variant: "outline" })}
             >
               Detalhes e carta
-            </Button>
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={<a href={job.url} target="_blank" rel="noopener noreferrer" />}
+            </Link>
+            <a
+              href={job.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ size: "sm" })}
             >
               Abrir vaga
-            </Button>
+            </a>
           </div>
         </div>
       </CardContent>

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { signInDemo } from "@/app/auth/actions";
 import { LoginButton } from "@/components/login-button";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 const FEATURES = [
   {
@@ -24,9 +24,9 @@ export default function Home() {
       <div className="flex flex-col items-center gap-4">
         <h1 className="text-4xl font-semibold tracking-tight">Vagas Copilot</h1>
         <p className="max-w-lg text-muted-foreground">
-          Assistente de busca de vagas para devs em início de carreira: encontra vagas de estágio e
-          júnior, ranqueia com IA e acompanha suas candidaturas. Você sempre se candidata por
-          conta própria.
+          Assistente de busca de vagas para devs em início de carreira: encontra
+          vagas de estágio e júnior, ranqueia com IA e acompanha suas
+          candidaturas. Você sempre se candidata por conta própria.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           {/* Form comum chamando uma server action: funciona até sem JavaScript. */}
@@ -45,23 +45,18 @@ export default function Home() {
           >
             <LoginButton variant="outline" />
           </Suspense>
-          <Button
-            size="lg"
-            variant="ghost"
-            nativeButton={false}
-            render={
-              <a
-                href="https://github.com/smkhb/vagas-copilot"
-                target="_blank"
-                rel="noopener noreferrer"
-              />
-            }
+          <a
+            href="https://github.com/smkhb/vagas-copilot"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ size: "lg", variant: "ghost" })}
           >
             Código no GitHub
-          </Button>
+          </a>
         </div>
         <p className="text-xs text-muted-foreground">
-          O demo não pede conta: entra num perfil fictício com dados reais de vagas.
+          O demo não pede conta: entra num perfil fictício com dados reais de
+          vagas.
         </p>
       </div>
 
