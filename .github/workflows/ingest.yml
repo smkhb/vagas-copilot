@@ -1,4 +1,4 @@
-name: Ingestão e match de vagas
+name: Ingestão, match e reset do demo
 
 on:
   schedule:
@@ -34,5 +34,18 @@ jobs:
             -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
             https://vagas-copilot.vercel.app/api/cron/match)
+          echo "$response" | jq .
+          echo "$response" | jq -e '.ok == true' > /dev/null
+
+      - name: Restaura os dados do modo demo
+        # Desfaz o que os visitantes mudaram no demo (candidaturas, notas).
+        if: ${{ !cancelled() }}
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          response=$(curl --silent --show-error --fail-with-body --max-time 300 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://vagas-copilot.vercel.app/api/cron/demo)
           echo "$response" | jq .
           echo "$response" | jq -e '.ok == true' > /dev/null
