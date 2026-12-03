@@ -31,7 +31,6 @@ export const workplacePrefEnum = pgEnum("workplace_pref", [
 ]);
 
 // Uma linha por usuário. O id é o mesmo do usuário do Supabase Auth (auth.users).
-// Colunas das próximas fases (cv_analysis, is_demo...) entram em migrations futuras.
 export const profiles = pgTable(
   "profiles",
   {
@@ -53,6 +52,8 @@ export const profiles = pgTable(
     // quando ele troca o CV, porque a análise antiga não vale mais.
     cvAnalysis: jsonb("cv_analysis").$type<CvAnalysis>(),
     cvAnalyzedAt: timestamp("cv_analyzed_at", { withTimezone: true }),
+    // Perfil do modo demo (Fase 6): a IA e a edição do perfil ficam bloqueadas para ele.
+    isDemo: boolean("is_demo").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
