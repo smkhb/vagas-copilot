@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -10,6 +11,8 @@ import { countMatches, getRankedJobs, type RankedJob } from "@/lib/matching/quer
 import { getMyProfile } from "@/lib/profile/queries";
 import { SaveJobButton } from "./save-job-button";
 import { ScoreNowButton } from "./score-now-button";
+
+export const metadata: Metadata = { title: "Vagas" };
 
 export default function VagasPage(props: PageProps<"/vagas">) {
   return (

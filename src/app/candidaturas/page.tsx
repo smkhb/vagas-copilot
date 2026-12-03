@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AppNav } from "@/components/app-nav";
@@ -5,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { getMyApplications } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
 import { Kanban } from "./kanban";
+
+export const metadata: Metadata = { title: "Candidaturas" };
 
 export default function CandidaturasPage() {
   return (

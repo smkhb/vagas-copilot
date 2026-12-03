@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getMyProfile } from "@/lib/profile/queries";
 import { ProfileForm } from "./profile-form";
+
+export const metadata: Metadata = { title: "Seu perfil" };
 
 export default function OnboardingPage() {
   return (
