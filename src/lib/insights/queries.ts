@@ -1,5 +1,5 @@
 import "server-only";
-import { and, inArray, sql } from "drizzle-orm";
+import { and, inArray, ne, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/lib/db";
 import { jobs } from "@/lib/db/schema";
@@ -20,8 +20,11 @@ export async function getMarketJobs(areas: JobArea[] | null): Promise<MarketJob[
   // Algumas vagas não trazem data de publicação: aí vale a data em que as buscamos.
   const recent = sql`coalesce(${jobs.publishedAt}, ${jobs.fetchedAt}) >= now() - interval '30 days'`;
 
+  // Vagas coladas à mão não entram: são escolhas de um usuário, não o retrato do mercado (RN-M9).
+  const fromSearch = ne(jobs.source, "manual");
+
   return db
     .select({ title: jobs.title, skills: jobs.skills, isInternational: jobs.isInternational })
     .from(jobs)
-    .where(areas ? and(recent, inArray(jobs.area, areas)) : recent);
+    .where(and(recent, fromSearch, areas ? inArray(jobs.area, areas) : undefined));
 }

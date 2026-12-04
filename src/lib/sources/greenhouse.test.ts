@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "./__fixtures__/greenhouse.json";
-import { createGreenhouseSource } from "./greenhouse";
+import singleJobFixture from "./__fixtures__/greenhouse-job.json";
+import { createGreenhouseSource, fetchGreenhouseJob } from "./greenhouse";
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -88,5 +89,62 @@ describe("createGreenhouseSource", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2); // 404 não tenta de novo
     expect(jobs).toHaveLength(3);
+  });
+});
+
+describe("fetchGreenhouseJob (§12.2)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("RN-M1: fetches job through the source adapter", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(singleJobFixture));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const job = await fetchGreenhouseJob("novaempresa", "3001", []);
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://boards-api.greenhouse.io/v1/boards/novaempresa/jobs/3001",
+    );
+    expect(job).toMatchObject({
+      source: "greenhouse",
+      externalId: "3001",
+      title: "Desenvolvedor Backend Júnior",
+      company: "Nova Empresa", // empresa fora da config: nome vem da API
+      location: "Remote, Brazil",
+      workplaceType: "remoto",
+      description: "Trabalhamos com Node.js e PostgreSQL.",
+      url: "https://job-boards.greenhouse.io/novaempresa/jobs/3001",
+      isInternational: false, // local no Brasil
+    });
+  });
+
+  it("empresa da config usa o nome e o flag internacional da config", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(singleJobFixture)));
+
+    const job = await fetchGreenhouseJob("novaempresa", "3001", [
+      { token: "novaempresa", name: "Nova (config)", international: true },
+    ]);
+
+    expect(job).toMatchObject({ company: "Nova (config)", isInternational: true });
+  });
+
+  it("empresa fora da config com local fora do Brasil é internacional", async () => {
+    const abroad = { ...singleJobFixture, location: { name: "Dublin, Ireland" } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(abroad)));
+
+    const job = await fetchGreenhouseJob("novaempresa", "3001", []);
+
+    expect(job?.isInternational).toBe(true);
+  });
+
+  it("RN-M10: closed job shows an error and saves nothing", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ status: 404 }, 404));
+    vi.stubGlobal("fetch", fetchMock);
+
+    // null = vaga encerrada ou não encontrada; a action mostra a mensagem e não salva.
+    expect(await fetchGreenhouseJob("novaempresa", "9999", [])).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

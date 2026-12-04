@@ -85,6 +85,20 @@
       "when": 1796385925748,
       "tag": "0011_profiles_skills_dismissed",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796393417282,
+      "tag": "0012_jobs_source_manual",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796393430161,
+      "tag": "0013_jobs_added_by",
+      "breakpoints": true
     }
   ]
 }

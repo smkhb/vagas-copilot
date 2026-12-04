@@ -1,0 +1,4 @@
+ALTER TABLE "jobs" ADD COLUMN "added_by" uuid;--> statement-breakpoint
+ALTER TABLE "jobs" ADD CONSTRAINT "jobs_added_by_profiles_id_fk" FOREIGN KEY ("added_by") REFERENCES "public"."profiles"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE POLICY "jobs: usuário cria vaga manual" ON "jobs" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK ("jobs"."source"::text = 'manual' and "jobs"."added_by" = (select auth.uid()));--> statement-breakpoint
+ALTER POLICY "jobs: leitura pública" ON "jobs" TO anon,authenticated USING ("jobs"."source"::text <> 'manual' or "jobs"."added_by" = (select auth.uid()));

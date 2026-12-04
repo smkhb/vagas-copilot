@@ -1,0 +1,17 @@
+{
+  "absolute_url": "https://job-boards.greenhouse.io/novaempresa/jobs/3001",
+  "internal_job_id": 9301,
+  "location": { "name": "Remote, Brazil" },
+  "metadata": null,
+  "id": 3001,
+  "updated_at": "2026-11-29T09:00:00-03:00",
+  "requisition_id": "R-31",
+  "title": "Desenvolvedor Backend Júnior",
+  "company_name": "Nova Empresa",
+  "first_published": "2026-11-25T09:00:00-03:00",
+  "language": "pt",
+  "application_deadline": null,
+  "content": "&lt;p&gt;Trabalhamos com &lt;strong&gt;Node.js&lt;/strong&gt; e PostgreSQL.&lt;/p&gt;",
+  "departments": [],
+  "offices": []
+}
