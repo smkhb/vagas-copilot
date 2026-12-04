@@ -8,8 +8,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTokenInfo } from "@/lib/mcp/tokens";
 import { getMyProfile } from "@/lib/profile/queries";
+import { suggestSkills } from "@/lib/skills/suggest";
 import { CvAnalysisCard } from "./cv-analysis-card";
 import { McpTokenCard } from "./mcp-token-card";
+import { SkillsCard } from "./skills-card";
 
 export const metadata: Metadata = { title: "Perfil" };
 
@@ -36,6 +38,10 @@ async function ProfileView() {
   const profile = await getMyProfile();
   if (!profile) redirect("/onboarding");
   const tokenInfo = await getTokenInfo(profile.id);
+  // Sugestões não são salvas: calculadas na hora a partir do CV (§12.1).
+  const suggestions = profile.cvText
+    ? suggestSkills(profile.cvText, profile.skills, profile.skillsDismissed)
+    : [];
 
   return (
     <>
@@ -77,8 +83,6 @@ async function ProfileView() {
             <dd>{WORKPLACE_LABEL[profile.workplacePref]}</dd>
             <dt className="text-muted-foreground">Cargos</dt>
             <dd>{profile.targetRoles.join(", ")}</dd>
-            <dt className="text-muted-foreground">Skills</dt>
-            <dd>{profile.skills.join(", ")}</dd>
             <dt className="text-muted-foreground">Cidades</dt>
             <dd>
               {profile.locations.length > 0
@@ -88,6 +92,12 @@ async function ProfileView() {
           </dl>
         </CardContent>
       </Card>
+
+      <SkillsCard
+        skills={profile.skills}
+        suggestions={suggestions}
+        canEdit={!profile.isDemo}
+      />
 
       {profile.cvText && (
         <CvAnalysisCard

@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { saveProfile, type SaveProfileState } from "./actions";
+import { splitList } from "@/lib/profile/schema";
+import { previewCvSkills, saveProfile, type SaveProfileState } from "./actions";
 
 export type ProfileFormDefaults = {
   fullName: string;
@@ -33,6 +34,43 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
   }, [state]);
 
   const errorFor = (field: string) => state.fieldErrors?.[field]?.[0];
+
+  // Skills (§12.1): o que eu digito + as sugestões do CV que deixo marcadas.
+  const [typedSkills, setTypedSkills] = useState(defaults.skills);
+  const [suggestions, setSuggestions] = useState<string[] | null>(null);
+  const [unchecked, setUnchecked] = useState<string[]>([]);
+  const [previewing, startPreview] = useTransition();
+
+  const accepted = (suggestions ?? []).filter((skill) => !unchecked.includes(skill));
+  const rejected = (suggestions ?? []).filter((skill) => unchecked.includes(skill));
+  const allSkills = [...splitList(typedSkills), ...accepted].join(", ");
+
+  // Ao escolher o PDF, pede ao servidor só as sugestões (nada é salvo ainda).
+  function handleCvChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    setSuggestions(null);
+    setUnchecked([]);
+    if (!file) return;
+
+    const data = new FormData();
+    data.set("cv", file);
+    startPreview(async () => {
+      const result = await previewCvSkills(data);
+      if (result.ok) {
+        // Não sugere o que já está digitado no campo.
+        const typed = splitList(typedSkills).map((s) => s.toLowerCase());
+        setSuggestions(result.suggestions.filter((s) => !typed.includes(s.toLowerCase())));
+      } else {
+        toast.error(result.error);
+      }
+    });
+  }
+
+  function toggle(skill: string) {
+    setUnchecked((current) =>
+      current.includes(skill) ? current.filter((s) => s !== skill) : [...current, skill],
+    );
+  }
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
@@ -103,16 +141,24 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
         />
       </Field>
 
-      <Field label="Suas skills" hint="Separe por vírgula" name="skills" error={errorFor("skills")}>
+      <Field
+        label={suggestions?.length ? "Outras skills" : "Suas skills"}
+        hint="Separe por vírgula"
+        name="skills"
+        error={errorFor("skills")}
+      >
         <Input
           id="skills"
-          name="skills"
-          defaultValue={defaults.skills}
+          value={typedSkills}
+          onChange={(event) => setTypedSkills(event.target.value)}
           placeholder="React, TypeScript, Node.js"
-          required
+          required={accepted.length === 0}
           aria-invalid={Boolean(errorFor("skills"))}
         />
       </Field>
+      {/* O que vai para o servidor: digitadas + marcadas, e as desmarcadas à parte. */}
+      <input type="hidden" name="skills" value={allSkills} />
+      <input type="hidden" name="rejectedSkills" value={rejected.join(", ")} />
 
       <Field
         label="Cidades (opcional)"
@@ -139,12 +185,39 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
           name="cv"
           type="file"
           accept="application/pdf"
+          onChange={handleCvChange}
           required={!defaults.hasCv}
           aria-invalid={Boolean(errorFor("cv"))}
         />
       </Field>
 
-      <Button type="submit" size="lg" disabled={pending}>
+      {suggestions !== null && (
+        <fieldset className="flex flex-col gap-2 rounded-lg border p-3">
+          <legend className="px-1 text-sm font-medium">Skills encontradas no seu CV</legend>
+          {suggestions.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Não encontramos skills no seu CV, adicione manualmente.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {suggestions.map((skill) => (
+                <label key={skill} className="flex items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={!unchecked.includes(skill)}
+                    onChange={() => toggle(skill)}
+                  />
+                  {skill}
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
+      )}
+
+      {previewing && <p className="text-sm text-muted-foreground">Lendo skills do CV…</p>}
+
+      <Button type="submit" size="lg" disabled={pending || previewing}>
         {pending ? "Salvando…" : "Salvar perfil"}
       </Button>
     </form>

@@ -8,9 +8,62 @@ import { clearMatchesForUser } from "@/lib/matching/run";
 import { db } from "@/lib/db";
 import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { profiles } from "@/lib/db/schema";
-import { cvFileSchema, profileFormSchema } from "@/lib/profile/schema";
+import { cvFileSchema, profileFormSchema, splitList } from "@/lib/profile/schema";
 import { getMyProfile } from "@/lib/profile/queries";
+import { applyProfileForm, suggestSkills } from "@/lib/skills/suggest";
 import { createClient } from "@/lib/supabase/server";
+
+type CvReadResult =
+  | { ok: true; bytes: Uint8Array; cvText: string }
+  | { ok: false; error: string };
+
+// Valida o PDF e extrai o texto. Usado no envio do perfil e na prévia das skills.
+async function readCvFile(input: FormDataEntryValue | null): Promise<CvReadResult> {
+  const cv = cvFileSchema.safeParse(input);
+  if (!cv.success) {
+    return { ok: false, error: cv.error.issues[0]?.message ?? "Arquivo inválido" };
+  }
+
+  const bytes = new Uint8Array(await cv.data.arrayBuffer());
+  let cvText: string;
+  try {
+    cvText = await extractCvText(bytes);
+  } catch {
+    return { ok: false, error: "Não consegui abrir esse PDF. Ele está corrompido ou protegido?" };
+  }
+  if (cvText.length < 50) {
+    return {
+      ok: false,
+      error: "Não encontrei texto no PDF. Se ele for uma imagem escaneada, exporte uma versão com texto.",
+    };
+  }
+  return { ok: true, bytes, cvText };
+}
+
+export type PreviewCvSkillsResult =
+  | { ok: true; suggestions: string[] }
+  | { ok: false; error: string };
+
+// Prévia das skills do CV (§12.1): lê o PDF escolhido e devolve as sugestões.
+// Não grava nada (RN-S2): o PDF só é salvo quando o formulário é enviado.
+export async function previewCvSkills(formData: FormData): Promise<PreviewCvSkillsResult> {
+  await requireUser();
+  const existing = await getMyProfile();
+  if (existing?.isDemo) return { ok: false, error: DEMO_BLOCKED_ERROR };
+
+  const cv = await readCvFile(formData.get("cv"));
+  if (!cv.ok) return cv;
+
+  const suggestions = suggestSkills(
+    cv.cvText,
+    existing?.skills ?? [],
+    existing?.skillsDismissed ?? [],
+  );
+  return { ok: true, suggestions };
+}
+
+// Sugestões do CV que o usuário desmarcou, enviadas num campo escondido.
+const rejectedSkillsField = z.string().max(2000).transform(splitList);
 
 export type SaveProfileState = {
   error?: string;
@@ -58,26 +111,9 @@ export async function saveProfile(
     | undefined;
 
   if (hasNewCv) {
-    const cv = cvFileSchema.safeParse(cvInput);
-    if (!cv.success) {
-      const message = cv.error.issues[0]?.message ?? "Arquivo inválido";
-      return { error: message, fieldErrors: { cv: [message] } };
-    }
-
-    const bytes = new Uint8Array(await cv.data.arrayBuffer());
-
-    let cvText: string;
-    try {
-      cvText = await extractCvText(bytes);
-    } catch {
-      return { error: "Não consegui abrir esse PDF. Ele está corrompido ou protegido?" };
-    }
-    if (cvText.length < 50) {
-      return {
-        error:
-          "Não encontrei texto no PDF. Se ele for uma imagem escaneada, exporte uma versão com texto.",
-      };
-    }
+    const cv = await readCvFile(cvInput);
+    if (!cv.ok) return { error: cv.error, fieldErrors: { cv: [cv.error] } };
+    const { bytes, cvText } = cv;
 
     // Upload com o client do usuário: as policies do Storage garantem que
     // ele só consegue gravar dentro da própria pasta ({user_id}/...).
@@ -94,14 +130,27 @@ export async function saveProfile(
     cvFields = { cvText, cvPath, cvAnalysis: null, cvAnalyzedAt: null };
   }
 
-  // 4. Cria ou atualiza o perfil ("upsert"). O id vem da sessão, não do formulário.
-  const values = { ...parsed.data, ...cvFields };
+  // 4. Skills (§12.1): o que saiu do campo ou foi desmarcado vai para dismissed.
+  const rejected = rejectedSkillsField.safeParse(formData.get("rejectedSkills") ?? "");
+  const skillState = applyProfileForm(
+    { skills: existing?.skills ?? [], dismissed: existing?.skillsDismissed ?? [] },
+    parsed.data.skills,
+    rejected.success ? rejected.data : [],
+  );
+
+  // 5. Cria ou atualiza o perfil ("upsert"). O id vem da sessão, não do formulário.
+  const values = {
+    ...parsed.data,
+    skills: skillState.skills,
+    skillsDismissed: skillState.dismissed,
+    ...cvFields,
+  };
   await db
     .insert(profiles)
     .values({ id: user.id, ...values })
     .onConflictDoUpdate({ target: profiles.id, set: values });
 
-  // 5. As notas das vagas foram calculadas com o perfil antigo: apaga para recalcular.
+  // 6. As notas das vagas foram calculadas com o perfil antigo: apaga para recalcular.
   if (existing) {
     await clearMatchesForUser(user.id);
   }
