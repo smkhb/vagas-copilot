@@ -1,11 +1,12 @@
 import { z } from "zod";
 import {
   BRAZIL_FRIENDLY_LOCATION,
+  isOutsideBrazil,
   GREENHOUSE_COMPANIES,
   type GreenhouseCompany,
 } from "@/config/companies";
 import { htmlToText } from "@/lib/insights/skills";
-import { fetchJson, sleep } from "./http";
+import { fetchJson, HttpError, sleep } from "./http";
 import type { JobSource, NormalizedJob } from "./types";
 
 // Empresas de fora deixam a mesma vaga aberta por meses: olhamos mais para trás.
@@ -15,8 +16,13 @@ const INTERNATIONAL_SINCE_DAYS = 60;
 const boardUrl = (token: string) =>
   `https://boards-api.greenhouse.io/v1/boards/${token}/jobs?content=true`;
 
+// Uma vaga só (§12.2). Esse endpoint já traz o `content` sem precisar de ?content=true.
+const jobUrl = (token: string, id: string) =>
+  `https://boards-api.greenhouse.io/v1/boards/${token}/jobs/${id}`;
+
 const greenhouseJobSchema = z.object({
   id: z.number(),
+  company_name: z.string().nullish(),
   title: z.string(),
   absolute_url: z.string(),
   location: z.object({ name: z.string().nullish() }).nullish(),
@@ -59,6 +65,34 @@ export function toNormalizedJob(job: GreenhouseJob, company: GreenhouseCompany):
 function isRelevantLocation(job: NormalizedJob): boolean {
   if (!job.isInternational) return true;
   return BRAZIL_FRIENDLY_LOCATION.test(job.location ?? "");
+}
+
+// Busca uma vaga pelo token da empresa e pelo id, os dois tirados do link (§12.2, RN-M1).
+// Devolve null se a vaga não existe mais (404): quem chamou mostra "vaga encerrada".
+// Erros de rede e 5xx sobem como exceção.
+export async function fetchGreenhouseJob(
+  token: string,
+  id: string,
+  companies: GreenhouseCompany[] = GREENHOUSE_COMPANIES,
+): Promise<NormalizedJob | null> {
+  let json: unknown;
+  try {
+    json = await fetchJson(jobUrl(token, id), { timeoutMs: 20_000 });
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) return null;
+    throw error;
+  }
+  const job = greenhouseJobSchema.parse(json);
+
+  // Empresa que acompanhamos: usa o nome e o flag da config.
+  // Empresa nova: o nome vem da API, e ela é internacional se o local não for no Brasil.
+  const known = companies.find((c) => c.token === token);
+  const company: GreenhouseCompany = known ?? {
+    token,
+    name: job.company_name?.trim() || token,
+    international: isOutsideBrazil(job.location?.name?.trim() || null),
+  };
+  return toNormalizedJob(job, company);
 }
 
 export function createGreenhouseSource({

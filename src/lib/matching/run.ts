@@ -2,8 +2,10 @@ import "server-only";
 import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { jobMatches, jobs, type Profile } from "@/lib/db/schema";
+import { visibleJobsCondition } from "@/lib/jobs/visibility";
 import { JOB_WINDOW_DAYS } from "./constants";
 import { passesPrefilter } from "./prefilter";
+import type { ScorePromptJob } from "./prompts";
 import { SCORE_MODEL, scoreJob } from "./score";
 
 export { JOB_WINDOW_DAYS };
@@ -26,6 +28,30 @@ export type MatchRunSummary = {
   scored: number; // notas salvas
   failed: number; // vagas puladas por erro ou resposta inválida
 };
+
+// Dá a nota de uma vaga para um usuário e salva em job_matches.
+// Devolve false se a IA respondeu algo inválido duas vezes (nada é salvo).
+// Usada pelo laço abaixo e pela vaga adicionada à mão (§12.2, RN-M4).
+export async function scoreAndSaveMatch(
+  profile: Profile,
+  job: ScorePromptJob & { id: string },
+): Promise<boolean> {
+  const result = await scoreJob(profile, job);
+  if (!result) return false;
+  await db
+    .insert(jobMatches)
+    .values({
+      userId: profile.id,
+      jobId: job.id,
+      score: result.score,
+      reasons: result.reasons,
+      missingSkills: result.missing_skills,
+      model: SCORE_MODEL,
+    })
+    // Se outra execução já salvou esta nota ao mesmo tempo, mantém a que existe.
+    .onConflictDoNothing();
+  return true;
+}
 
 // Calcula as notas que faltam para um usuário:
 // vagas recentes sem nota → pré-filtro → IA (até `limit` vagas) → salva em job_matches.
@@ -50,7 +76,7 @@ export async function scoreJobsForUser(
       jobMatches,
       and(eq(jobMatches.jobId, jobs.id), eq(jobMatches.userId, profile.id)),
     )
-    .where(and(isNull(jobMatches.id), recentJobCondition))
+    .where(and(isNull(jobMatches.id), recentJobCondition, visibleJobsCondition(profile.id)))
     .orderBy(desc(sql`coalesce(${jobs.publishedAt}, ${jobs.fetchedAt})`));
 
   const toScore = candidates.filter((job) => passesPrefilter(job, profile));
@@ -66,24 +92,8 @@ export async function scoreJobsForUser(
     if (Date.now() > deadline) break;
 
     try {
-      const result = await scoreJob(profile, job);
-      if (!result) {
-        summary.failed++;
-        continue;
-      }
-      await db
-        .insert(jobMatches)
-        .values({
-          userId: profile.id,
-          jobId: job.id,
-          score: result.score,
-          reasons: result.reasons,
-          missingSkills: result.missing_skills,
-          model: SCORE_MODEL,
-        })
-        // Se outra execução já salvou esta nota ao mesmo tempo, mantém a que existe.
-        .onConflictDoNothing();
-      summary.scored++;
+      if (await scoreAndSaveMatch(profile, job)) summary.scored++;
+      else summary.failed++;
     } catch (error) {
       // Falha numa vaga não pode derrubar as outras.
       console.error(`[match] erro ao avaliar "${job.title}":`, error);

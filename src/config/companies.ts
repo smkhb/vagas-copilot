@@ -36,6 +36,16 @@ export const GREENHOUSE_COMPANIES: GreenhouseCompany[] = [
   { token: "twilio", name: "Twilio", international: true },
 ];
 
+// Locais no Brasil. Usado para decidir se a vaga de uma empresa que não está
+// nesta lista (adicionada pelo link, §12.2) é internacional.
+export const BRAZIL_LOCATION =
+  /brazil|brasil|sao paulo|são paulo|rio de janeiro|belo horizonte|curitiba|florianopolis|florianópolis|porto alegre|recife/i;
+
+// Vaga de empresa que não conhecemos: é internacional se o local existe e não é no Brasil.
+export function isOutsideBrazil(location: string | null): boolean {
+  return Boolean(location) && !BRAZIL_LOCATION.test(location ?? "");
+}
+
 // Locais aceitos para vagas de empresas internacionais.
 export const BRAZIL_FRIENDLY_LOCATION =
   /brazil|brasil|sao paulo|são paulo|rio de janeiro|belo horizonte|curitiba|florianopolis|florianópolis|porto alegre|recife|latam|latin america|americas/i;
