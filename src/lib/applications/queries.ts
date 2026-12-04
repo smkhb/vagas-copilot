@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { applications, jobMatches, jobs } from "@/lib/db/schema";
+import { visibleJobsCondition } from "@/lib/jobs/visibility";
 
 // Todas as consultas recebem o userId de quem chamou (a página pega da sessão
 // com requireUser) e filtram por ele: a conexão do Drizzle ignora o RLS.
@@ -24,7 +25,8 @@ export async function getJobDetail(userId: string, jobId: string) {
       applications,
       and(eq(applications.jobId, jobs.id), eq(applications.userId, userId)),
     )
-    .where(eq(jobs.id, jobId))
+    // Vaga manual de outro usuário não aparece: a página mostra 404 (RN-M6).
+    .where(and(eq(jobs.id, jobId), visibleJobsCondition(userId)))
     .limit(1);
   return row ?? null;
 }

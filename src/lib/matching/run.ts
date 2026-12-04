@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { jobMatches, jobs, type Profile } from "@/lib/db/schema";
+import { visibleJobsCondition } from "@/lib/jobs/visibility";
 import { JOB_WINDOW_DAYS } from "./constants";
 import { passesPrefilter } from "./prefilter";
 import { SCORE_MODEL, scoreJob } from "./score";
@@ -50,7 +51,7 @@ export async function scoreJobsForUser(
       jobMatches,
       and(eq(jobMatches.jobId, jobs.id), eq(jobMatches.userId, profile.id)),
     )
-    .where(and(isNull(jobMatches.id), recentJobCondition))
+    .where(and(isNull(jobMatches.id), recentJobCondition, visibleJobsCondition(profile.id)))
     .orderBy(desc(sql`coalesce(${jobs.publishedAt}, ${jobs.fetchedAt})`));
 
   const toScore = candidates.filter((job) => passesPrefilter(job, profile));
