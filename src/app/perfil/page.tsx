@@ -6,8 +6,10 @@ import { signOut } from "@/app/auth/actions";
 import { AppNav } from "@/components/app-nav";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getTokenInfo } from "@/lib/mcp/tokens";
 import { getMyProfile } from "@/lib/profile/queries";
 import { CvAnalysisCard } from "./cv-analysis-card";
+import { McpTokenCard } from "./mcp-token-card";
 
 export const metadata: Metadata = { title: "Perfil" };
 
@@ -33,6 +35,7 @@ export default function PerfilPage() {
 async function ProfileView() {
   const profile = await getMyProfile();
   if (!profile) redirect("/onboarding");
+  const tokenInfo = await getTokenInfo(profile.id);
 
   return (
     <>
@@ -92,6 +95,12 @@ async function ProfileView() {
           canAnalyze={!profile.isDemo}
         />
       )}
+
+      <McpTokenCard
+        hasToken={tokenInfo !== null}
+        lastUsedAt={tokenInfo?.lastUsedAt?.toISOString() ?? null}
+        canGenerate={!profile.isDemo}
+      />
 
       <Card>
         <CardHeader>
