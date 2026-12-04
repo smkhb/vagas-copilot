@@ -1,4 +1,4 @@
-export type SourceName = "gupy" | "greenhouse" | "lever";
+export type SourceName = "gupy" | "greenhouse" | "lever" | "manual";
 
 export type SearchQuery = {
   // Termos de busca (usados pela Gupy; o Greenhouse lista todas as vagas das empresas).

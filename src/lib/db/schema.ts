@@ -87,10 +87,17 @@ export const profiles = pgTable(
 
 export type Profile = typeof profiles.$inferSelect;
 
-export const jobSourceEnum = pgEnum("job_source", ["gupy", "greenhouse", "lever"]);
+export const jobSourceEnum = pgEnum("job_source", [
+  "gupy",
+  "greenhouse",
+  "lever",
+  "manual", // vaga colada pelo usuário (§12.2)
+]);
 
-// Vagas vindas das fontes externas. São públicas: qualquer um pode ler,
-// mas só o servidor (rota de cron, via Drizzle) escreve.
+// Vagas vindas das fontes externas são públicas: qualquer um pode ler.
+// Vagas `manual` só quem adicionou vê (§12.2, RN-M6). Quem escreve é o servidor, via Drizzle.
+// ATENÇÃO: o Drizzle conecta como dono do banco e ignora RLS. Toda query que lê
+// `jobs` precisa também de visibleJobsCondition (src/lib/jobs/visibility.ts).
 export const jobs = pgTable(
   "jobs",
   {
@@ -108,6 +115,8 @@ export const jobs = pgTable(
     area: text("area").notNull(), // 'frontend' | 'backend' | 'fullstack' | 'dados' | 'mobile' | 'outra'
     isInternational: boolean("is_international").notNull().default(false),
     contentHash: text("content_hash").notNull(),
+    // Quem adicionou à mão (§12.2). null = veio da busca. A ingestão nunca sobrescreve (RN-M8).
+    addedBy: uuid("added_by").references(() => profiles.id, { onDelete: "set null" }),
     // Última vez que o conteúdo da vaga mudou (ou foi inserida).
     fetchedAt: timestamp("fetched_at", { withTimezone: true })
       .notNull()
@@ -119,7 +128,14 @@ export const jobs = pgTable(
     pgPolicy("jobs: leitura pública", {
       for: "select",
       to: [anonRole, authenticatedRole],
-      using: sql`true`,
+      // ::text porque o migrator roda tudo numa transação, e o Postgres não deixa
+      // usar um valor de enum criado na mesma transação (migration 0012).
+      using: sql`${table.source}::text <> 'manual' or ${table.addedBy} = ${authUid}`,
+    }),
+    pgPolicy("jobs: usuário cria vaga manual", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.source}::text = 'manual' and ${table.addedBy} = ${authUid}`,
     }),
   ],
 );
