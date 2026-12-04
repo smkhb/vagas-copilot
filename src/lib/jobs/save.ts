@@ -19,6 +19,8 @@ export async function upsertJobs(rows: NewJob[]): Promise<number> {
       .onConflictDoUpdate({
         target: [jobs.source, jobs.externalId],
         // "excluded" é a linha que tentamos inserir e bateu no UNIQUE.
+        // added_by fica de fora de propósito: a ingestão não pode apagar quem
+        // adicionou a vaga à mão (§12.2, RN-M8).
         set: {
           title: sql`excluded.title`,
           company: sql`excluded.company`,
