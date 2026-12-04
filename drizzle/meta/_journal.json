@@ -78,6 +78,13 @@
       "when": 1796379273543,
       "tag": "0010_mcp_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796385925748,
+      "tag": "0011_profiles_skills_dismissed",
+      "breakpoints": true
     }
   ]
 }
