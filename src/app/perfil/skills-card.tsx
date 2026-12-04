@@ -1,11 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { AddSkillInput, SkillChipList } from "@/components/skill-chips";
 import { ALL_SKILLS_IN_PROFILE } from "@/lib/skills/suggest";
 import {
   addSkillManually,
@@ -29,7 +28,6 @@ export function SkillsCard({
   canEdit: boolean;
 }) {
   const [unchecked, setUnchecked] = useState<string[]>([]);
-  const [newSkill, setNewSkill] = useState("");
   const [isPending, startTransition] = useTransition();
 
   // Roda uma action e mostra o erro, se houver. A página recarrega os dados sozinha
@@ -54,38 +52,17 @@ export function SkillsCard({
     run(() => confirmSuggestedSkills(accepted, rejected), () => setUnchecked([]));
   }
 
-  function add(event: React.FormEvent) {
-    event.preventDefault();
-    run(() => addSkillManually(newSkill), () => setNewSkill(""));
-  }
-
   return (
     <Card>
       <CardHeader>
         <CardTitle>Skills</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <ul className="flex flex-wrap gap-2" aria-label="Suas skills">
-          {skills.map((skill) => (
-            <li
-              key={skill}
-              className="flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm"
-            >
-              {skill}
-              {canEdit && (
-                <button
-                  type="button"
-                  aria-label={`Remover ${skill}`}
-                  disabled={isPending}
-                  onClick={() => run(() => removeSkillFromProfile(skill))}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <SkillChipList
+          skills={skills}
+          disabled={isPending}
+          onRemove={canEdit ? (skill) => run(() => removeSkillFromProfile(skill)) : undefined}
+        />
 
         {canEdit && suggestions.length > 0 && (
           <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
@@ -103,7 +80,7 @@ export function SkillsCard({
               ))}
             </div>
             <p className="text-xs text-muted-foreground">
-              As desmarcadas não serão sugeridas de novo.
+              As desmarcadas saem desta lista. Se você enviar o CV de novo, elas voltam desmarcadas.
             </p>
             <Button type="button" size="sm" className="self-start" disabled={isPending} onClick={confirm}>
               Confirmar
@@ -116,18 +93,10 @@ export function SkillsCard({
         )}
 
         {canEdit && (
-          <form onSubmit={add} className="flex gap-2">
-            <Input
-              aria-label="Nova skill"
-              value={newSkill}
-              onChange={(event) => setNewSkill(event.target.value)}
-              placeholder="Adicionar skill"
-              maxLength={50}
-            />
-            <Button type="submit" variant="outline" disabled={isPending || !newSkill.trim()}>
-              Adicionar
-            </Button>
-          </form>
+          <AddSkillInput
+            disabled={isPending}
+            onAdd={(skill) => run(() => addSkillManually(skill))}
+          />
         )}
       </CardContent>
     </Card>
