@@ -2,12 +2,13 @@ import "server-only";
 import { and, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { jobMatches, jobs, type Profile } from "@/lib/db/schema";
+import { JOB_WINDOW_DAYS } from "./constants";
 import { passesPrefilter } from "./prefilter";
 import { SCORE_MODEL, scoreJob } from "./score";
 
-// Vagas consideradas "atuais": publicadas (ou, sem data, recebidas) nos últimos 60 dias.
-// É a mesma janela que a ingestão usa para as vagas internacionais.
-export const JOB_WINDOW_DAYS = 60;
+export { JOB_WINDOW_DAYS };
+
+// Condição SQL das vagas "atuais" (ver JOB_WINDOW_DAYS).
 export const recentJobCondition = gte(
   sql`coalesce(${jobs.publishedAt}, ${jobs.fetchedAt})`,
   sql`now() - make_interval(days => ${JOB_WINDOW_DAYS})`,
