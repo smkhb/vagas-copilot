@@ -52,11 +52,12 @@ function escapeRegex(text: string): string {
 // Cria uma regex que acha qualquer forma da skill como "palavra inteira".
 // Não usamos \b porque ele falha com símbolos ("c#", "c++", ".net"):
 // em vez disso, exigimos que antes e depois não haja letra, número ou hífen.
+// Antes também não pode haver ponto: senão o "js" de "react.js" contaria como JavaScript.
 function skillRegex(skill: SkillDefinition): RegExp {
   const terms = [...(skill.aliases ?? [])];
   if (!skill.ignoreName) terms.push(normalizeText(skill.name));
   const pattern = terms.map(escapeRegex).join("|");
-  return new RegExp(`(?<![a-z0-9-])(?:${pattern})(?![a-z0-9-])`);
+  return new RegExp(`(?<![a-z0-9.-])(?:${pattern})(?![a-z0-9-])`);
 }
 
 // Montamos as regex uma vez só, não a cada vaga.

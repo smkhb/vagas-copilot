@@ -235,7 +235,7 @@ A função `suggestSkills(cvText, current, dismissed)` é pura e fica em `src/li
 | RN-S1 | Ao enviar ou trocar o CV, as skills do texto são reconhecidas pelo dicionário, com aliases convertidos para o nome canônico. |
 | RN-S2 | Sugestões só entram em `profiles.skills` depois que eu confirmo. |
 | RN-S3 | Trocar o CV soma skills, nunca apaga as que já estão no perfil. |
-| RN-S4 | Skill que eu removi vai para `skills_dismissed` e não volta como sugestão em novos uploads. |
+| RN-S4 | Skill que eu removi (botão X no perfil, chip apagado no onboarding ou sugestão desmarcada) vai para `skills_dismissed`. Ela não volta sozinha: as sugestões de `/perfil` não a mostram, e num novo envio de CV ela aparece desmarcada, como "removida antes", e só volta ao perfil se eu marcar. |
 | RN-S5 | Adicionar uma skill à mão continua funcionando. Se ela estava em `skills_dismissed`, sai de lá. |
 | RN-S6 | CV sem nenhuma skill reconhecida não bloqueia o onboarding: mostra "Não encontramos skills no seu CV, adicione manualmente". |
 | RN-S7 | Sem duplicatas: "reactjs", "React.js" e "React" viram uma única skill "React". |
@@ -248,6 +248,7 @@ A função `suggestSkills(cvText, current, dismissed)` é pura e fica em `src/li
 | `RN-S2: suggestions are not saved before confirmation` | perfil com `skills = []` | envio um CV que cita React e não confirmo | `profiles.skills` continua `[]` |
 | `RN-S3: new CV adds skills without removing existing ones` | perfil com `skills = ["TypeScript"]` | envio um CV que cita React e confirmo | `profiles.skills = ["TypeScript", "React"]` |
 | `RN-S4: dismissed skill is not suggested again` | `skills_dismissed = ["Docker"]` | envio um CV que cita Docker | Docker não aparece nas sugestões |
+| `RN-S4: dismissed skill comes back unchecked on a new CV` | `skills_dismissed = ["Docker"]` | envio um CV que cita Docker e React | React é sugerida marcada; Docker aparece como "removida antes"; se eu não marcar, Docker continua em `skills_dismissed` e fora de `skills` |
 | `RN-S5: manual add removes skill from dismissed` | `skills_dismissed = ["Docker"]` | adiciono Docker à mão | Docker está em `skills` e saiu de `skills_dismissed` |
 | `RN-S6: CV without known skills does not block onboarding` | CV sem nenhuma skill do dicionário | envio o CV | sugestões vazias, mensagem exibida, consigo concluir o onboarding |
 | `RN-S7: aliases are deduplicated` | CV com "reactjs" e "React" | extraio as skills | recebo `["React"]` uma única vez |

@@ -34,6 +34,10 @@ describe("extractSkills", () => {
     expect(extractSkills("Vaga para C#, C++ e .NET")).toEqual(["C#", "C++", ".NET"]);
   });
 
+  it("não conta o 'js' de 'react.js' ou 'node.js' como JavaScript", () => {
+    expect(extractSkills("Stack: React.js e Node.js")).toEqual(["React", "Node.js"]);
+  });
+
   it("não confunde Java com JavaScript", () => {
     expect(extractSkills("Somente JavaScript")).toEqual(["JavaScript"]);
   });
