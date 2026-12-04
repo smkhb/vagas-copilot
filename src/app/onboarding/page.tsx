@@ -35,7 +35,7 @@ async function OnboardingForm() {
         headline: profile?.headline ?? "",
         seniority: profile?.seniority ?? "",
         targetRoles: profile?.targetRoles.join(", ") ?? "",
-        skills: profile?.skills.join(", ") ?? "",
+        skills: profile?.skills ?? [],
         locations: profile?.locations.join(", ") ?? "",
         workplacePref: profile?.workplacePref ?? "qualquer",
         hasCv: Boolean(profile?.cvText),

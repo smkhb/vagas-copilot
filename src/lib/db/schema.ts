@@ -42,6 +42,8 @@ export const profiles = pgTable(
     seniority: seniorityEnum("seniority").notNull(),
     targetRoles: text("target_roles").array().notNull().default(sql`'{}'`),
     skills: text("skills").array().notNull().default(sql`'{}'`),
+    // Skills que o usuário removeu: não voltam como sugestão do CV (§12.1).
+    skillsDismissed: text("skills_dismissed").array().notNull().default(sql`'{}'`),
     locations: text("locations").array().notNull().default(sql`'{}'`),
     workplacePref: workplacePrefEnum("workplace_pref")
       .notNull()

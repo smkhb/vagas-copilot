@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "skills_dismissed" text[] DEFAULT '{}' NOT NULL;
