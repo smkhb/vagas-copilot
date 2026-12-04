@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { splitList } from "@/lib/profile/schema";
-import { ALL_SKILLS_IN_PROFILE } from "@/lib/skills/suggest";
+import { AddSkillInput, SkillChipList } from "@/components/skill-chips";
+import { canonicalSkill } from "@/lib/skills/suggest";
 import { previewCvSkills, saveProfile, type SaveProfileState } from "./actions";
 
 export type ProfileFormDefaults = {
@@ -14,11 +14,18 @@ export type ProfileFormDefaults = {
   headline: string;
   seniority: string;
   targetRoles: string;
-  skills: string;
+  skills: string[];
   locations: string;
   workplacePref: string;
   hasCv: boolean;
 };
+
+type CvItem = { skill: string; previouslyRemoved: boolean };
+
+// Mesma skill sem diferenciar maiúsculas ("react" e "React").
+function hasSkill(list: string[], skill: string): boolean {
+  return list.some((item) => item.toLowerCase() === skill.toLowerCase());
+}
 
 const selectClass =
   "h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
@@ -36,43 +43,50 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
 
   const errorFor = (field: string) => state.fieldErrors?.[field]?.[0];
 
-  // Skills (§12.1): o que eu digito + as sugestões do CV que deixo marcadas.
-  const [typedSkills, setTypedSkills] = useState(defaults.skills);
-  const [suggestions, setSuggestions] = useState<string[] | null>(null);
+  // Skills (§12.1): os chips são as skills do perfil; a lista do CV traz
+  // sugestões (marcadas) e skills que eu tinha removido (desmarcadas, RN-S4).
+  const [skills, setSkills] = useState(defaults.skills);
+  const [cvItems, setCvItems] = useState<CvItem[] | null>(null);
   const [foundCount, setFoundCount] = useState(0);
-  const [unchecked, setUnchecked] = useState<string[]>([]);
+  const [checked, setChecked] = useState<string[]>([]);
   const [previewing, startPreview] = useTransition();
 
-  const accepted = (suggestions ?? []).filter((skill) => !unchecked.includes(skill));
-  const rejected = (suggestions ?? []).filter((skill) => unchecked.includes(skill));
-  const allSkills = [...splitList(typedSkills), ...accepted].join(", ");
+  // Não mostra na lista do CV o que já virou chip (ex.: adicionei à mão).
+  const visibleCvItems = (cvItems ?? []).filter((item) => !hasSkill(skills, item.skill));
+  const accepted = visibleCvItems.filter((i) => checked.includes(i.skill)).map((i) => i.skill);
+  const rejected = visibleCvItems.filter((i) => !checked.includes(i.skill)).map((i) => i.skill);
+  const finalSkills = [...skills, ...accepted];
 
-  // Ao escolher o PDF, pede ao servidor só as sugestões (nada é salvo ainda).
+  // Ao escolher o PDF, pede ao servidor só a prévia (nada é salvo ainda).
   function handleCvChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    setSuggestions(null);
-    setUnchecked([]);
+    setCvItems(null);
+    setChecked([]);
     if (!file) return;
 
     const data = new FormData();
     data.set("cv", file);
     startPreview(async () => {
       const result = await previewCvSkills(data);
-      if (result.ok) {
-        // Não sugere o que já está digitado no campo.
-        const typed = splitList(typedSkills).map((s) => s.toLowerCase());
-        setSuggestions(result.suggestions.filter((s) => !typed.includes(s.toLowerCase())));
-        setFoundCount(result.foundCount);
-      } else {
-        toast.error(result.error);
-      }
+      if (!result.ok) return void toast.error(result.error);
+      setCvItems([
+        ...result.suggested.map((skill) => ({ skill, previouslyRemoved: false })),
+        ...result.previouslyRemoved.map((skill) => ({ skill, previouslyRemoved: true })),
+      ]);
+      setChecked(result.suggested); // sugestões novas vêm marcadas; removidas antes, não
+      setFoundCount(result.foundCount);
     });
   }
 
   function toggle(skill: string) {
-    setUnchecked((current) =>
+    setChecked((current) =>
       current.includes(skill) ? current.filter((s) => s !== skill) : [...current, skill],
     );
+  }
+
+  function addChip(input: string) {
+    const skill = canonicalSkill(input);
+    if (!hasSkill(skills, skill)) setSkills([...skills, skill]);
   }
 
   return (
@@ -144,23 +158,20 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
         />
       </Field>
 
-      <Field
-        label={suggestions?.length ? "Outras skills" : "Suas skills"}
-        hint="Separe por vírgula"
-        name="skills"
-        error={errorFor("skills")}
-      >
-        <Input
-          id="skills"
-          value={typedSkills}
-          onChange={(event) => setTypedSkills(event.target.value)}
-          placeholder="React, TypeScript, Node.js"
-          required={accepted.length === 0}
-          aria-invalid={Boolean(errorFor("skills"))}
+      <div className="flex flex-col gap-1.5">
+        <Label>Suas skills</Label>
+        <SkillChipList
+          skills={skills}
+          onRemove={(skill) => setSkills(skills.filter((s) => s !== skill))}
         />
-      </Field>
-      {/* O que vai para o servidor: digitadas + marcadas, e as desmarcadas à parte. */}
-      <input type="hidden" name="skills" value={allSkills} />
+        <AddSkillInput onAdd={addChip} />
+        {errorFor("skills") && (
+          <p className="text-xs text-destructive">{errorFor("skills")}</p>
+        )}
+      </div>
+      {/* O que vai para o servidor: chips + marcadas do CV, e as desmarcadas à parte.
+          Chip removido e sugestão desmarcada vão para skills_dismissed (RN-S4). */}
+      <input type="hidden" name="skills" value={finalSkills.join(", ")} />
       <input type="hidden" name="rejectedSkills" value={rejected.join(", ")} />
 
       <Field
@@ -194,25 +205,28 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
         />
       </Field>
 
-      {suggestions !== null && (
+      {cvItems !== null && (
         <fieldset className="flex flex-col gap-2 rounded-lg border p-3">
           <legend className="px-1 text-sm font-medium">Skills encontradas no seu CV</legend>
-          {suggestions.length === 0 ? (
+          {visibleCvItems.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {foundCount === 0
                 ? "Não encontramos skills no seu CV, adicione manualmente."
-                : ALL_SKILLS_IN_PROFILE}
+                : "Todas as skills do seu CV já estão no seu perfil."}
             </p>
           ) : (
             <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {suggestions.map((skill) => (
+              {visibleCvItems.map(({ skill, previouslyRemoved }) => (
                 <label key={skill} className="flex items-center gap-1.5 text-sm">
                   <input
                     type="checkbox"
-                    checked={!unchecked.includes(skill)}
+                    checked={checked.includes(skill)}
                     onChange={() => toggle(skill)}
                   />
                   {skill}
+                  {previouslyRemoved && (
+                    <span className="text-xs text-muted-foreground">(removida antes)</span>
+                  )}
                 </label>
               ))}
             </div>
@@ -222,7 +236,15 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
 
       {previewing && <p className="text-sm text-muted-foreground">Lendo skills do CV…</p>}
 
-      <Button type="submit" size="lg" disabled={pending || previewing}>
+      {finalSkills.length === 0 && (
+        <p className="text-sm text-muted-foreground">Adicione pelo menos uma skill para salvar.</p>
+      )}
+
+      <Button
+        type="submit"
+        size="lg"
+        disabled={pending || previewing || finalSkills.length === 0}
+      >
         {pending ? "Salvando…" : "Salvar perfil"}
       </Button>
     </form>

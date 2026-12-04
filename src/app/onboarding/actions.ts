@@ -11,7 +11,7 @@ import { profiles } from "@/lib/db/schema";
 import { cvFileSchema, profileFormSchema, splitList } from "@/lib/profile/schema";
 import { getMyProfile } from "@/lib/profile/queries";
 import { extractSkills } from "@/lib/insights/skills";
-import { applyProfileForm, suggestSkills } from "@/lib/skills/suggest";
+import { applyProfileForm, buildCvPreview } from "@/lib/skills/suggest";
 import { createClient } from "@/lib/supabase/server";
 
 type CvReadResult =
@@ -42,10 +42,11 @@ async function readCvFile(input: FormDataEntryValue | null): Promise<CvReadResul
 }
 
 export type PreviewCvSkillsResult =
-  | { ok: true; suggestions: string[]; foundCount: number }
+  | { ok: true; suggested: string[]; previouslyRemoved: string[]; foundCount: number }
   | { ok: false; error: string };
 
-// Prévia das skills do CV (§12.1): lê o PDF escolhido e devolve as sugestões.
+// Prévia das skills do CV (§12.1): lê o PDF escolhido e devolve as sugestões
+// e as skills que eu tinha removido (voltam desmarcadas, RN-S4).
 // Não grava nada (RN-S2): o PDF só é salvo quando o formulário é enviado.
 export async function previewCvSkills(formData: FormData): Promise<PreviewCvSkillsResult> {
   await requireUser();
@@ -55,13 +56,13 @@ export async function previewCvSkills(formData: FormData): Promise<PreviewCvSkil
   const cv = await readCvFile(formData.get("cv"));
   if (!cv.ok) return cv;
 
-  const suggestions = suggestSkills(
+  const preview = buildCvPreview(
     cv.cvText,
     existing?.skills ?? [],
     existing?.skillsDismissed ?? [],
   );
   // foundCount separa "CV sem skills" (RN-S6) de "todas já estão no perfil".
-  return { ok: true, suggestions, foundCount: extractSkills(cv.cvText).length };
+  return { ok: true, ...preview, foundCount: extractSkills(cv.cvText).length };
 }
 
 // Sugestões do CV que o usuário desmarcou, enviadas num campo escondido.
