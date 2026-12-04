@@ -272,7 +272,7 @@ A função `suggestSkills(cvText, current, dismissed)` é pura e fica em `src/li
 
 ### 12.2 Adicionar vaga manualmente
 
-**Status:** proposto, aguardando aprovação dos testes.
+**Status:** testes aprovados (2026-12-04), em implementação.
 
 **Problema:** acho vagas fora do app (indicação, LinkedIn, site da empresa) e elas ficam fora do ranking e do kanban.
 
@@ -280,20 +280,21 @@ A função `suggestSkills(cvText, current, dismissed)` é pura e fica em `src/li
 
 **Dois caminhos, sem scraping:**
 
-1. **Link de Gupy, Greenhouse ou Lever:** o app tira o ID da URL e busca a vaga pelo adapter que já existe.
-2. **Qualquer outro link:** o app não abre a página. Pede para eu colar o texto da vaga. A IA (Haiku) extrai título, empresa, local e modelo de trabalho em JSON validado pelo Zod. Eu confiro e salvo. O link fica guardado em `url`.
+1. **Link do Greenhouse:** o app tira o token da empresa e o ID da URL e busca a vaga pelo adapter (`GET /v1/boards/{token}/jobs/{id}`).
+   **Link do Gupy:** o Gupy não tem endpoint público por ID (testado em 2026-12). O app tira o ID da URL e procura a vaga no banco: se ela já veio da ingestão, abre a existente; se não, cai no caminho 2.
+2. **Qualquer outro link (incluindo Lever, que ainda não tem adapter):** o app não abre a página. Pede para eu colar o texto da vaga. A IA (Haiku) extrai título, empresa, local e modelo de trabalho em JSON validado pelo Zod. Eu confiro e salvo. O link fica guardado em `url`.
 
 Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas páginas de vaga são renderizadas com JavaScript. Usar as APIs onde existem e o texto colado no resto é confiável e legal.
 
 **Funções novas:**
 - `parseJobUrl(url)` → `{ source, externalId, company? } | null`. É pura e fica em `src/lib/jobs/parse-url.ts`.
-- `fetchJob(id)` em cada adapter, além do `fetchJobs` atual.
+- `fetchJob(id, company)` no adapter do Greenhouse, além do `fetchJobs` atual.
 
 #### Regras
 
 | Regra | Descrição |
 |---|---|
-| RN-M1 | Link de Gupy, Greenhouse ou Lever é reconhecido pela URL e a vaga é buscada pelo adapter da fonte, com a mesma normalização da ingestão. |
+| RN-M1 | Link de Gupy ou Greenhouse é reconhecido pela URL. A vaga do Greenhouse é buscada pelo adapter, com a mesma normalização da ingestão; a do Gupy é procurada no banco (sem endpoint por ID). Link do Lever vai para o caminho 2. |
 | RN-M2 | Link de outra fonte não é acessado. O app pede o texto da vaga, a IA extrai os campos e eu confiro antes de salvar. |
 | RN-M3 | Vaga que já existe (mesmo `source` e `external_id`) não é duplicada: o app abre a existente. |
 | RN-M4 | Logo depois de adicionar, rodam a extração de skills, a área e o score com IA, como numa vaga da busca. |
@@ -309,7 +310,7 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 
 | Teste | Dado | Quando | Então |
 |---|---|---|---|
-| `RN-M1: parses supported job URLs` | URLs válidas de Gupy, Greenhouse e Lever | chamo `parseJobUrl` | recebo `source` e `externalId` corretos; URL de outro site devolve `null` |
+| `RN-M1: parses supported job URLs` | URLs válidas de Gupy e Greenhouse | chamo `parseJobUrl` | recebo `source` e `externalId` corretos; URL do Lever ou de outro site devolve `null` |
 | `RN-M1: fetches job through the source adapter` | link do Greenhouse de uma vaga que não está no banco | adiciono a vaga | a vaga é salva com `source = 'greenhouse'` e campos normalizados |
 | `RN-M2: unsupported link asks for pasted text` | link do LinkedIn | adiciono a vaga | nenhuma requisição é feita ao LinkedIn e o app pede o texto |
 | `RN-M2: AI extracts fields from pasted text` | texto válido de uma vaga | envio o texto | vejo título, empresa e local para conferir; ao salvar, `source = 'manual'` |
@@ -329,7 +330,7 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 |---|---|
 | Banco | Migration do Drizzle: valor `manual` no enum `source` e coluna `jobs.added_by uuid null` referenciando `profiles`. |
 | RLS de `jobs` | Leitura: `source <> 'manual' or added_by = auth.uid()`. Escrita de `manual` só pelo próprio usuário. |
-| Adapters | Novo método `fetchJob(id)` em Gupy, Greenhouse e Lever. |
+| Adapters | Novo método `fetchJob(id, company)` no Greenhouse. Gupy e Lever não têm (ver caminho 1). |
 | Ingestão | O upsert não sobrescreve `added_by`. |
 | IA | Novo prompt de extração com schema Zod `{ title, company, location, workplace_type }`, com 1 retry igual ao score. |
 | `/vagas` | Botão "Adicionar vaga" com modal: campo de link e, se a fonte não for suportada, área para colar o texto e conferir os campos. Selo no card e opção "Adicionadas por mim" no filtro de fonte. |
@@ -342,5 +343,6 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 - Editar os campos de uma vaga de Gupy, Greenhouse ou Lever.
 
 #### Perguntas em aberto
-- O Gupy tem endpoint para buscar uma vaga só pelo ID? O `job-search` atual é de busca. Se não tiver, o link do Gupy cai no caminho 2 (texto colado).
-- O link do Greenhouse traz o token da empresa na URL. Aceitar empresas que não estão em `src/config/companies.ts`? Sugestão: sim, porque o token vem do próprio link.
+- ~~O Gupy tem endpoint por ID?~~ Não (2026-12): o link do Gupy é procurado no banco e, se não estiver lá, cai no caminho 2.
+- ~~Aceitar empresas do Greenhouse fora de `companies.ts`?~~ Sim. `is_international` vem da config; para empresa fora dela, é `true` só se o local não for do Brasil.
+- A vaga adicionada não passa pelo pré-filtro: eu escolhi a vaga, então ela sempre recebe nota.
