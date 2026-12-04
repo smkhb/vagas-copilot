@@ -2,14 +2,22 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { countAiRequestsLastDay, logAiRequest } from "@/lib/ai/usage";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { profiles } from "@/lib/db/schema";
 import { analyzeCv, type CvAnalysis } from "@/lib/insights/cv-analysis";
+import { clearMatchesForUser } from "@/lib/matching/run";
 import { createTokenForUser, revokeTokenForUser } from "@/lib/mcp/tokens";
 import { getMyProfile } from "@/lib/profile/queries";
+import {
+  addSkill,
+  confirmSkills,
+  removeSkill,
+  type SkillState,
+} from "@/lib/skills/suggest";
 
 const MAX_CV_ANALYSES_PER_DAY = 5;
 
@@ -66,4 +74,66 @@ export async function revokeMcpToken(): Promise<{ ok: boolean }> {
   await revokeTokenForUser(user.id);
   revalidatePath("/perfil");
   return { ok: true };
+}
+
+// ---- Skills (§12.1) ----
+
+const skillName = z.string().trim().min(1, "Informe a skill").max(50, "Nome muito longo");
+const skillList = z.array(skillName).max(100);
+
+export type SkillActionResult = { ok: true } | { ok: false; error: string };
+
+// Aplica uma mudança no estado de skills do usuário logado e salva.
+// O id vem sempre da sessão; o navegador só manda os nomes das skills.
+async function updateMySkills(
+  change: (state: SkillState) => SkillState,
+): Promise<SkillActionResult> {
+  const user = await requireUser();
+  const profile = await getMyProfile();
+  if (!profile) return { ok: false, error: "Preencha o perfil primeiro." };
+  if (profile.isDemo) return { ok: false, error: DEMO_BLOCKED_ERROR };
+
+  const next = change({ skills: profile.skills, dismissed: profile.skillsDismissed });
+  if (next.skills.length === 0) {
+    return { ok: false, error: "O perfil precisa de pelo menos uma skill." };
+  }
+
+  await db
+    .update(profiles)
+    .set({ skills: next.skills, skillsDismissed: next.dismissed })
+    .where(eq(profiles.id, user.id));
+
+  // As notas foram dadas com as skills antigas: apaga para recalcular.
+  const skillsChanged = next.skills.join("|") !== profile.skills.join("|");
+  if (skillsChanged) await clearMatchesForUser(user.id);
+
+  revalidatePath("/perfil");
+  return { ok: true };
+}
+
+// Confirma as sugestões do CV: marcadas entram, desmarcadas vão para dismissed.
+export async function confirmSuggestedSkills(
+  accepted: string[],
+  rejected: string[],
+): Promise<SkillActionResult> {
+  const input = z.object({ accepted: skillList, rejected: skillList }).safeParse({
+    accepted,
+    rejected,
+  });
+  if (!input.success) return { ok: false, error: "Lista de skills inválida." };
+  return updateMySkills((state) =>
+    confirmSkills(state, input.data.accepted, input.data.rejected),
+  );
+}
+
+export async function addSkillManually(skill: string): Promise<SkillActionResult> {
+  const input = skillName.safeParse(skill);
+  if (!input.success) return { ok: false, error: input.error.issues[0].message };
+  return updateMySkills((state) => addSkill(state, input.data));
+}
+
+export async function removeSkillFromProfile(skill: string): Promise<SkillActionResult> {
+  const input = skillName.safeParse(skill);
+  if (!input.success) return { ok: false, error: "Skill inválida." };
+  return updateMySkills((state) => removeSkill(state, input.data));
 }
