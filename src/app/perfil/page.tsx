@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTokenInfo } from "@/lib/mcp/tokens";
 import { getMyProfile } from "@/lib/profile/queries";
+import { extractSkills } from "@/lib/insights/skills";
 import { suggestSkills } from "@/lib/skills/suggest";
 import { CvAnalysisCard } from "./cv-analysis-card";
 import { McpTokenCard } from "./mcp-token-card";
@@ -39,6 +40,7 @@ async function ProfileView() {
   if (!profile) redirect("/onboarding");
   const tokenInfo = await getTokenInfo(profile.id);
   // Sugestões não são salvas: calculadas na hora a partir do CV (§12.1).
+  const cvSkillCount = profile.cvText ? extractSkills(profile.cvText).length : 0;
   const suggestions = profile.cvText
     ? suggestSkills(profile.cvText, profile.skills, profile.skillsDismissed)
     : [];
@@ -96,6 +98,7 @@ async function ProfileView() {
       <SkillsCard
         skills={profile.skills}
         suggestions={suggestions}
+        cvSkillCount={cvSkillCount}
         canEdit={!profile.isDemo}
       />
 

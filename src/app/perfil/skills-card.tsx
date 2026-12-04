@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ALL_SKILLS_IN_PROFILE } from "@/lib/skills/suggest";
 import {
   addSkillManually,
   confirmSuggestedSkills,
@@ -19,10 +20,12 @@ import {
 export function SkillsCard({
   skills,
   suggestions,
+  cvSkillCount,
   canEdit,
 }: {
   skills: string[];
   suggestions: string[];
+  cvSkillCount: number;
   canEdit: boolean;
 }) {
   const [unchecked, setUnchecked] = useState<string[]>([]);
@@ -106,6 +109,10 @@ export function SkillsCard({
               Confirmar
             </Button>
           </fieldset>
+        )}
+
+        {canEdit && suggestions.length === 0 && cvSkillCount > 0 && (
+          <p className="text-sm text-muted-foreground">{ALL_SKILLS_IN_PROFILE}</p>
         )}
 
         {canEdit && (

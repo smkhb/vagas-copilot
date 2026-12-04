@@ -6,6 +6,11 @@ import { extractSkills, normalizeText } from "@/lib/insights/skills";
 // - dismissed: o que eu removi e não quero ver de novo como sugestão
 export type SkillState = { skills: string[]; dismissed: string[] };
 
+// Mostrada quando o CV tem skills, mas nenhuma sobrou como sugestão
+// (diferente do RN-S6, em que o CV não tem nenhuma skill do dicionário).
+export const ALL_SKILLS_IN_PROFILE =
+  "Todas as skills do seu CV já estão no seu perfil (ou foram removidas por você).";
+
 // Compara skills sem diferenciar maiúsculas/acentos: "docker" e "Docker" são a mesma.
 function sameSkill(a: string, b: string): boolean {
   return normalizeText(a.trim()) === normalizeText(b.trim());

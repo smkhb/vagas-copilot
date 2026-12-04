@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { splitList } from "@/lib/profile/schema";
+import { ALL_SKILLS_IN_PROFILE } from "@/lib/skills/suggest";
 import { previewCvSkills, saveProfile, type SaveProfileState } from "./actions";
 
 export type ProfileFormDefaults = {
@@ -38,6 +39,7 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
   // Skills (§12.1): o que eu digito + as sugestões do CV que deixo marcadas.
   const [typedSkills, setTypedSkills] = useState(defaults.skills);
   const [suggestions, setSuggestions] = useState<string[] | null>(null);
+  const [foundCount, setFoundCount] = useState(0);
   const [unchecked, setUnchecked] = useState<string[]>([]);
   const [previewing, startPreview] = useTransition();
 
@@ -60,6 +62,7 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
         // Não sugere o que já está digitado no campo.
         const typed = splitList(typedSkills).map((s) => s.toLowerCase());
         setSuggestions(result.suggestions.filter((s) => !typed.includes(s.toLowerCase())));
+        setFoundCount(result.foundCount);
       } else {
         toast.error(result.error);
       }
@@ -196,7 +199,9 @@ export function ProfileForm({ defaults }: { defaults: ProfileFormDefaults }) {
           <legend className="px-1 text-sm font-medium">Skills encontradas no seu CV</legend>
           {suggestions.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Não encontramos skills no seu CV, adicione manualmente.
+              {foundCount === 0
+                ? "Não encontramos skills no seu CV, adicione manualmente."
+                : ALL_SKILLS_IN_PROFILE}
             </p>
           ) : (
             <div className="flex flex-wrap gap-x-4 gap-y-2">
