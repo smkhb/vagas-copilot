@@ -4,7 +4,11 @@ import { db } from "@/lib/db";
 import { aiRequests } from "@/lib/db/schema";
 
 // Tipos de chamada à IA registrados em ai_requests (cada um tem seu limite diário).
-export type AiRequestKind = "carta" | "cv_analysis";
+export type AiRequestKind =
+  | "carta"
+  | "cv_analysis"
+  | "manual_add" // vaga adicionada à mão (§12.2, RN-M11)
+  | "manual_extract"; // extração da IA do texto colado (§12.2)
 
 // Quantas chamadas desse tipo o usuário fez nas últimas 24 h.
 export async function countAiRequestsLastDay(userId: string, kind: AiRequestKind): Promise<number> {
