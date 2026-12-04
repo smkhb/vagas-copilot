@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addSkill, confirmSkills, removeSkill, suggestSkills, type SkillState } from "./suggest";
+import {
+  addSkill,
+  applyProfileForm,
+  buildCvPreview,
+  confirmSkills,
+  removeSkill,
+  suggestSkills,
+  type SkillState,
+} from "./suggest";
 
 // Testes de aceitação da §12.1 do SPEC. Aprovados: não mudar para fazer o código passar.
 describe("§12.1 skills extraídas do CV", () => {
@@ -38,6 +46,21 @@ describe("§12.1 skills extraídas do CV", () => {
     const suggestions = suggestSkills("Uso Docker e React no dia a dia", [], ["Docker"]);
     expect(suggestions).not.toContain("Docker");
     expect(suggestions).toContain("React");
+  });
+
+  it("RN-S4: dismissed skill comes back unchecked on a new CV", () => {
+    // Na prévia do CV, Docker volta como "removida antes" (desmarcada) e React como sugestão.
+    expect(buildCvPreview("Uso Docker e React no dia a dia", [], ["Docker"])).toEqual({
+      suggested: ["React"],
+      previouslyRemoved: ["Docker"],
+    });
+
+    // Sem marcar Docker, ele continua em dismissed e fora de skills.
+    const state: SkillState = { skills: [], dismissed: ["Docker"] };
+    expect(applyProfileForm(state, ["React"], ["Docker"])).toEqual({
+      skills: ["React"],
+      dismissed: ["Docker"],
+    });
   });
 
   it("RN-S5: manual add removes skill from dismissed", () => {

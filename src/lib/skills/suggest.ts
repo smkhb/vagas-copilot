@@ -52,6 +52,22 @@ export function suggestSkills(cvText: string, current: string[], dismissed: stri
   return withoutSkills(extractSkills(cvText), [...current, ...dismissed]);
 }
 
+export type CvPreview = { suggested: string[]; previouslyRemoved: string[] };
+
+// CORE: prévia de um CV novo (RN-S4 ajustada). Além das sugestões normais,
+// devolve as skills do CV que eu tinha removido: elas aparecem desmarcadas,
+// como "removida antes", e só voltam ao perfil se eu marcar.
+export function buildCvPreview(
+  cvText: string,
+  current: string[],
+  dismissed: string[],
+): CvPreview {
+  const previouslyRemoved = extractSkills(cvText).filter(
+    (skill) => includesSkill(dismissed, skill) && !includesSkill(current, skill),
+  );
+  return { suggested: suggestSkills(cvText, current, dismissed), previouslyRemoved };
+}
+
 // CORE: confirmar sugestões (RN-S2, RN-S3, RN-S4).
 // - aceitas entram no fim de skills (nunca apaga as que já estavam)
 // - rejeitadas (desmarcadas) vão para dismissed
