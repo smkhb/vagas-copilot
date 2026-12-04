@@ -4,7 +4,8 @@ import { z } from "zod";
 // o usuário pode digitar qualquer coisa: validamos com Zod e, se um valor
 // for inválido, ele é simplesmente ignorado (vira "todos") graças ao .catch().
 export const jobFiltersSchema = z.object({
-  fonte: z.enum(["gupy", "greenhouse"]).optional().catch(undefined),
+  // "minhas" = vagas que eu adicionei à mão, de qualquer fonte (§12.2).
+  fonte: z.enum(["gupy", "greenhouse", "minhas"]).optional().catch(undefined),
   modelo: z.enum(["remoto", "hibrido", "presencial"]).optional().catch(undefined),
   origem: z.enum(["nacional", "internacional"]).optional().catch(undefined),
   min: z.coerce.number().int().min(0).max(100).optional().catch(undefined),
