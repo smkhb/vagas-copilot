@@ -71,6 +71,13 @@
       "when": 1796302361306,
       "tag": "0009_profiles_is_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796379273543,
+      "tag": "0010_mcp_tokens",
+      "breakpoints": true
     }
   ]
 }

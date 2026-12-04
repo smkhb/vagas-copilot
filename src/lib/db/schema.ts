@@ -234,3 +234,17 @@ export const aiRequests = pgTable(
   },
   (table) => [index("ai_requests_user_id_created_at_idx").on(table.userId, table.createdAt)],
 ).enableRLS();
+
+// Token pessoal do servidor MCP (Fase 7): um por usuário. Gerar de novo substitui o antigo.
+// Guardamos só o hash SHA-256: se o banco vazar, ninguém consegue usar os tokens.
+// Igual a match_requests: RLS ligado e sem policy = só o servidor acessa.
+export const mcpTokens = pgTable("mcp_tokens", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+}).enableRLS();
+
+export type McpToken = typeof mcpTokens.$inferSelect;
