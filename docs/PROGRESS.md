@@ -16,10 +16,10 @@
 
 ## Próximo
 - Abrir PR da §12.2 depois do teste manual.
+- PR separado: testes de banco para RN-M3, M4, M6, M7, M8 e M9. Decidido (2026-12-04): usar um Postgres separado, nunca o `DATABASE_URL` de produção; opção preferida é PGlite (devDependency nova, pedir ok).
 
 ## Perguntas em aberto
 - Recalcular `job_matches` quando o perfil ganha skills novas (§12.1)?
-- RN-M3, M4, M6, M7, M8 e M9 dependem do banco e não têm teste automatizado (o projeto não tem testes de banco). Vale criar?
 
 ## Checklist manual da §12.2
 1. Link do Greenhouse novo → vaga com nota, selo e em "Salva" no kanban.
