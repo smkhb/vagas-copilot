@@ -19,7 +19,6 @@
 
 ## Perguntas em aberto
 - Recalcular `job_matches` quando o perfil ganha skills novas (§12.1)?
-- Se o usuário B cola o link de uma vaga do Greenhouse que A já adicionou, o selo fica só para A (`added_by` guarda a primeira pessoa). Ok?
 - RN-M3, M4, M6, M7, M8 e M9 dependem do banco e não têm teste automatizado (o projeto não tem testes de banco). Vale criar?
 
 ## Checklist manual da §12.2
