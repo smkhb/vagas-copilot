@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addSkill, applyProfileForm, canonicalSkill, confirmSkills, removeSkill } from "./suggest";
+import { extractSkills } from "@/lib/insights/skills";
+import {
+  addSkill,
+  applyProfileForm,
+  canonicalSkill,
+  confirmSkills,
+  removeSkill,
+  suggestSkills,
+} from "./suggest";
 
 // Testes de apoio das funções de estado (os de aceitação estão em suggest.test.ts).
 describe("canonicalSkill", () => {
@@ -41,6 +49,14 @@ describe("addSkill / removeSkill", () => {
       skills: [],
       dismissed: ["Docker"],
     });
+  });
+});
+
+describe("suggestSkills: CV com skills que já estão no perfil", () => {
+  it("devolve [] mesmo com skills no CV (caso diferente do RN-S6)", () => {
+    const cv = "Experiência com React e Docker";
+    expect(extractSkills(cv)).not.toEqual([]);
+    expect(suggestSkills(cv, ["react"], ["Docker"])).toEqual([]);
   });
 });
 

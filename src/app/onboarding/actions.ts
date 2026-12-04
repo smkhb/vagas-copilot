@@ -10,6 +10,7 @@ import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { profiles } from "@/lib/db/schema";
 import { cvFileSchema, profileFormSchema, splitList } from "@/lib/profile/schema";
 import { getMyProfile } from "@/lib/profile/queries";
+import { extractSkills } from "@/lib/insights/skills";
 import { applyProfileForm, suggestSkills } from "@/lib/skills/suggest";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,7 +42,7 @@ async function readCvFile(input: FormDataEntryValue | null): Promise<CvReadResul
 }
 
 export type PreviewCvSkillsResult =
-  | { ok: true; suggestions: string[] }
+  | { ok: true; suggestions: string[]; foundCount: number }
   | { ok: false; error: string };
 
 // Prévia das skills do CV (§12.1): lê o PDF escolhido e devolve as sugestões.
@@ -59,7 +60,8 @@ export async function previewCvSkills(formData: FormData): Promise<PreviewCvSkil
     existing?.skills ?? [],
     existing?.skillsDismissed ?? [],
   );
-  return { ok: true, suggestions };
+  // foundCount separa "CV sem skills" (RN-S6) de "todas já estão no perfil".
+  return { ok: true, suggestions, foundCount: extractSkills(cv.cvText).length };
 }
 
 // Sugestões do CV que o usuário desmarcou, enviadas num campo escondido.
