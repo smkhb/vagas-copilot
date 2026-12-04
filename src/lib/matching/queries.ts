@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gte, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { jobMatches, jobs } from "@/lib/db/schema";
 import type { JobFilters } from "./filters";
@@ -21,7 +21,10 @@ export async function getRankedJobs(
   filters: JobFilters,
   options: RankedJobsOptions = {},
 ) {
-  const conditions: SQL[] = [eq(jobMatches.userId, userId), recentJobCondition];
+  // Vaga que eu adicionei à mão aparece mesmo se for antiga: fui eu que escolhi (§12.2).
+  const recentOrMine = or(recentJobCondition, eq(jobs.addedBy, userId));
+  const conditions: SQL[] = [eq(jobMatches.userId, userId)];
+  if (recentOrMine) conditions.push(recentOrMine);
   if (options.sinceDays !== undefined) {
     conditions.push(
       gte(
@@ -30,7 +33,8 @@ export async function getRankedJobs(
       ),
     );
   }
-  if (filters.fonte) conditions.push(eq(jobs.source, filters.fonte));
+  if (filters.fonte === "minhas") conditions.push(eq(jobs.addedBy, userId));
+  else if (filters.fonte) conditions.push(eq(jobs.source, filters.fonte));
   if (filters.modelo) conditions.push(eq(jobs.workplaceType, filters.modelo));
   if (filters.origem) {
     conditions.push(eq(jobs.isInternational, filters.origem === "internacional"));
@@ -46,6 +50,7 @@ export async function getRankedJobs(
       workplaceType: jobs.workplaceType,
       url: jobs.url,
       source: jobs.source,
+      addedBy: jobs.addedBy,
       isInternational: jobs.isInternational,
       publishedAt: jobs.publishedAt,
       score: jobMatches.score,

@@ -8,6 +8,10 @@ describe("parseJobFilters", () => {
     ).toEqual({ fonte: "gupy", modelo: "remoto", origem: "internacional", min: 70 });
   });
 
+  it("aceita a opção 'Adicionadas por mim'", () => {
+    expect(parseJobFilters({ fonte: "minhas" })).toEqual({ fonte: "minhas" });
+  });
+
   it("sem parâmetros, não filtra nada", () => {
     expect(parseJobFilters({})).toEqual({});
   });

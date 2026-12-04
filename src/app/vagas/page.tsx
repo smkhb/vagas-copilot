@@ -13,6 +13,8 @@ import {
   type RankedJob,
 } from "@/lib/matching/queries";
 import { getMyProfile } from "@/lib/profile/queries";
+import { AddJobDialog } from "./add-job-dialog";
+import { AddedByYouBadge } from "./added-by-you-badge";
 import { SaveJobButton } from "./save-job-button";
 import { ScoreNowButton } from "./score-now-button";
 
@@ -60,7 +62,12 @@ async function JobList({
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <FilterForm filters={filters} />
-        {total > 0 && !profile.isDemo && <ScoreNowButton />}
+        {!profile.isDemo && (
+          <div className="flex flex-wrap gap-2">
+            <AddJobDialog />
+            {total > 0 && <ScoreNowButton />}
+          </div>
+        )}
       </div>
 
       {total === 0 ? (
@@ -86,7 +93,11 @@ async function JobList({
         <ul className="flex flex-col gap-4">
           {jobs.map((job) => (
             <li key={job.id}>
-              <JobCard job={job} saved={savedIds.has(job.id)} />
+              <JobCard
+                job={job}
+                saved={savedIds.has(job.id)}
+                addedByMe={job.addedBy === profile.id}
+              />
             </li>
           ))}
         </ul>
@@ -115,6 +126,7 @@ function FilterForm({ filters }: { filters: JobFilters }) {
       <FilterSelect label="Fonte" name="fonte" value={filters.fonte}>
         <option value="gupy">Gupy</option>
         <option value="greenhouse">Greenhouse</option>
+        <option value="minhas">Adicionadas por mim</option>
       </FilterSelect>
       <FilterSelect
         label="Nota mínima"
@@ -169,7 +181,15 @@ function scoreClass(score: number): string {
   return "bg-muted text-muted-foreground";
 }
 
-function JobCard({ job, saved }: { job: RankedJob; saved: boolean }) {
+function JobCard({
+  job,
+  saved,
+  addedByMe,
+}: {
+  job: RankedJob;
+  saved: boolean;
+  addedByMe: boolean;
+}) {
   const details = [
     job.company,
     job.location,
@@ -208,9 +228,13 @@ function JobCard({ job, saved }: { job: RankedJob; saved: boolean }) {
           </p>
         )}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground capitalize">
-            {job.source}
-          </span>
+          {addedByMe ? (
+            <AddedByYouBadge />
+          ) : (
+            <span className="text-xs text-muted-foreground capitalize">
+              {job.source}
+            </span>
+          )}
           <div className="flex flex-wrap gap-2">
             <SaveJobButton jobId={job.id} saved={saved} />
             <Link

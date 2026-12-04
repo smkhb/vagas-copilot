@@ -9,6 +9,7 @@ import { getJobDetail } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
 import { getMyProfile } from "@/lib/profile/queries";
 import { ApplicationPanel } from "./application-panel";
+import { AddedByYouBadge } from "../added-by-you-badge";
 
 export const metadata: Metadata = { title: "Detalhe da vaga" };
 
@@ -61,6 +62,11 @@ async function JobDetailView({
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
           <p className="text-muted-foreground">{info.join(" · ")}</p>
+          {job.addedBy === user.id && (
+            <div className="mt-2">
+              <AddedByYouBadge />
+            </div>
+          )}
         </div>
         <a
           href={job.url}
