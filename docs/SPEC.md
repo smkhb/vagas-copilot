@@ -24,7 +24,7 @@ Eu (dev júnior). Multiusuário via login, mas o foco é um usuário só. Haver�
 
 ### MVP (obrigatório)
 1. **Login** (GitHub OAuth via Supabase Auth).
-2. **Perfil**: cargo desejado, senioridade (estágio/júnior), stacks, cidades, preferência (remoto/híbrido/presencial), upload do CV em PDF → texto extraído e salvo.
+2. **Perfil**: cargo desejado, senioridade (estágio/júnior), stacks, cidades, preferência (remoto/híbrido/presencial), upload do CV em PDF → texto extraído e salvo. As skills são sugeridas a partir do CV e confirmadas por mim; a edição manual continua disponível (ver §12.1).
 3. **Ingestão de vagas** de fontes com API pública (ver §5), rodando 1x por dia.
 4. **Filtro + match**: filtro barato por palavra-chave/senioridade, depois IA dá nota 0–100 com motivos e skills faltando.
 5. **Lista de vagas** ordenada por nota, com filtros (fonte, remoto, nota mínima).
@@ -93,6 +93,7 @@ profiles
   seniority          enum('estagio','junior')
   target_roles       text[]     -- ex: ['desenvolvedor', 'frontend', 'backend']
   skills             text[]
+  skills_dismissed   text[]     -- skills que removi; não voltam como sugestão (§12.1)
   locations          text[]
   workplace_pref     enum('remoto','hibrido','presencial','qualquer')
   cv_text            text
@@ -104,8 +105,9 @@ profiles
 
 jobs
   id (uuid)
-  source             enum('gupy','greenhouse','lever')
-  external_id        text
+  source             enum('gupy','greenhouse','lever','manual')
+  external_id        text       -- em 'manual', um uuid gerado
+  added_by           uuid null  -- quem adicionou à mão (§12.2); null = veio da busca
   title, company, location
   workplace_type     text
   description        text
@@ -136,7 +138,7 @@ applications
   updated_at
 ```
 
-Row Level Security ligado: cada usuário só lê/escreve o que é dele. `jobs` é leitura pública.
+Row Level Security ligado: cada usuário só lê/escreve o que é dele. `jobs` é leitura pública, exceto `source = 'manual'`, que só quem adicionou vê (§12.2).
 
 ## 7. Pipeline de match
 
@@ -206,3 +208,138 @@ Cada fase = 1 branch + 1 PR + deploy de preview funcionando. **Só passa para a 
 - [ ] CI verde com testes
 - [ ] Histórico de commits limpo e PRs por fase
 - [ ] Eu consigo explicar cada parte do código sem abrir o Claude
+## 12. Mudanças pós-MVP
+
+### 12.1 Skills extraídas do CV
+
+**Status:** proposto, aguardando aprovação dos testes.
+
+**Problema:** hoje eu preencho as skills à mão no onboarding. É lento, e esqueço skills que já estão no meu CV.
+
+**Mudança:** ao enviar ou trocar o CV, o app extrai as skills do texto e mostra como sugestões. Eu confirmo, desmarco o que não quero e posso adicionar outras à mão.
+
+**Como extrair:** o mesmo dicionário `src/config/skills.ts` e a mesma normalização da §7.1, aplicados ao `cv_text`. Sem IA: custo zero, resultado igual toda vez e fácil de testar.
+
+**Sugestões não são salvas:** são calculadas na hora:
+
+```
+sugestões = extrairSkills(cv_text) − profiles.skills − profiles.skills_dismissed
+```
+
+A função `suggestSkills(cvText, current, dismissed)` é pura e fica em `src/lib/skills/suggest.ts`.
+
+#### Regras
+
+| Regra | Descrição |
+|---|---|
+| RN-S1 | Ao enviar ou trocar o CV, as skills do texto são reconhecidas pelo dicionário, com aliases convertidos para o nome canônico. |
+| RN-S2 | Sugestões só entram em `profiles.skills` depois que eu confirmo. |
+| RN-S3 | Trocar o CV soma skills, nunca apaga as que já estão no perfil. |
+| RN-S4 | Skill que eu removi vai para `skills_dismissed` e não volta como sugestão em novos uploads. |
+| RN-S5 | Adicionar uma skill à mão continua funcionando. Se ela estava em `skills_dismissed`, sai de lá. |
+| RN-S6 | CV sem nenhuma skill reconhecida não bloqueia o onboarding: mostra "Não encontramos skills no seu CV, adicione manualmente". |
+| RN-S7 | Sem duplicatas: "reactjs", "React.js" e "React" viram uma única skill "React". |
+
+#### Testes de aceitação
+
+| Teste | Dado | Quando | Então |
+|---|---|---|---|
+| `RN-S1: extracts canonical skills from CV text` | CV com "Experiência com React.js, Node e PostgreSQL" | extraio as skills | recebo `["React", "Node.js", "PostgreSQL"]` |
+| `RN-S2: suggestions are not saved before confirmation` | perfil com `skills = []` | envio um CV que cita React e não confirmo | `profiles.skills` continua `[]` |
+| `RN-S3: new CV adds skills without removing existing ones` | perfil com `skills = ["TypeScript"]` | envio um CV que cita React e confirmo | `profiles.skills = ["TypeScript", "React"]` |
+| `RN-S4: dismissed skill is not suggested again` | `skills_dismissed = ["Docker"]` | envio um CV que cita Docker | Docker não aparece nas sugestões |
+| `RN-S5: manual add removes skill from dismissed` | `skills_dismissed = ["Docker"]` | adiciono Docker à mão | Docker está em `skills` e saiu de `skills_dismissed` |
+| `RN-S6: CV without known skills does not block onboarding` | CV sem nenhuma skill do dicionário | envio o CV | sugestões vazias, mensagem exibida, consigo concluir o onboarding |
+| `RN-S7: aliases are deduplicated` | CV com "reactjs" e "React" | extraio as skills | recebo `["React"]` uma única vez |
+
+#### O que muda no código
+
+| Parte | Mudança |
+|---|---|
+| Banco | Migration do Drizzle: `profiles.skills_dismissed text[] not null default '{}'`. RLS igual ao resto de `profiles`. |
+| Extração | Reaproveitar o matcher da §7.1 numa função compartilhada por vagas e CV. Nada de duplicar a regex. |
+| Upload do CV | Depois de extrair o `cv_text`, devolver as sugestões para a tela. |
+| `/onboarding` e `/perfil` | Lista de sugestões com checkbox (marcadas por padrão), botão "Confirmar" e campo para adicionar à mão. Remover uma skill a coloca em `skills_dismissed`. |
+| Testes existentes | Os do perfil e do onboarding precisam continuar passando. |
+
+#### Fora do escopo
+- Extração com IA.
+- Nível de proficiência por skill.
+
+#### Perguntas em aberto
+- Ao confirmar skills novas, recalcular as notas em `job_matches`? Hoje as notas antigas foram dadas com o perfil antigo.
+
+### 12.2 Adicionar vaga manualmente
+
+**Status:** proposto, aguardando aprovação dos testes.
+
+**Problema:** acho vagas fora do app (indicação, LinkedIn, site da empresa) e elas ficam fora do ranking e do kanban.
+
+**Mudança:** um botão "Adicionar vaga" em `/vagas`. Eu colo um link e o app trata a vaga como se tivesse vindo da busca: extrai skills, dá nota e coloca no kanban, com o selo "Adicionada por você".
+
+**Dois caminhos, sem scraping:**
+
+1. **Link de Gupy, Greenhouse ou Lever:** o app tira o ID da URL e busca a vaga pelo adapter que já existe.
+2. **Qualquer outro link:** o app não abre a página. Pede para eu colar o texto da vaga. A IA (Haiku) extrai título, empresa, local e modelo de trabalho em JSON validado pelo Zod. Eu confiro e salvo. O link fica guardado em `url`.
+
+Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas páginas de vaga são renderizadas com JavaScript. Usar as APIs onde existem e o texto colado no resto é confiável e legal.
+
+**Funções novas:**
+- `parseJobUrl(url)` → `{ source, externalId, company? } | null`. É pura e fica em `src/lib/jobs/parse-url.ts`.
+- `fetchJob(id)` em cada adapter, além do `fetchJobs` atual.
+
+#### Regras
+
+| Regra | Descrição |
+|---|---|
+| RN-M1 | Link de Gupy, Greenhouse ou Lever é reconhecido pela URL e a vaga é buscada pelo adapter da fonte, com a mesma normalização da ingestão. |
+| RN-M2 | Link de outra fonte não é acessado. O app pede o texto da vaga, a IA extrai os campos e eu confiro antes de salvar. |
+| RN-M3 | Vaga que já existe (mesmo `source` e `external_id`) não é duplicada: o app abre a existente. |
+| RN-M4 | Logo depois de adicionar, rodam a extração de skills, a área e o score com IA, como numa vaga da busca. |
+| RN-M5 | Toda vaga que eu adiciono recebe `added_by` e mostra o selo "Adicionada por você". |
+| RN-M6 | Vaga `manual` só aparece para quem a adicionou. Vaga de Gupy, Greenhouse ou Lever continua pública. |
+| RN-M7 | A vaga adicionada entra no kanban como "Salva". |
+| RN-M8 | A ingestão diária não apaga `added_by` ao atualizar uma vaga que eu já tinha adicionado. |
+| RN-M9 | Vagas `manual` não entram nas estatísticas de `/mercado`, para não distorcer o retrato do mercado. |
+| RN-M10 | Erros não salvam nada e mostram mensagem clara: URL inválida, vaga encerrada (404 no adapter), texto colado com menos de 200 caracteres ou falha na extração da IA após 1 retry. |
+| RN-M11 | Limite de `MAX_MANUAL_ADDS_PER_DAY` (padrão 20) adições por usuário por dia, para controlar o custo de IA. |
+
+#### Testes de aceitação
+
+| Teste | Dado | Quando | Então |
+|---|---|---|---|
+| `RN-M1: parses supported job URLs` | URLs válidas de Gupy, Greenhouse e Lever | chamo `parseJobUrl` | recebo `source` e `externalId` corretos; URL de outro site devolve `null` |
+| `RN-M1: fetches job through the source adapter` | link do Greenhouse de uma vaga que não está no banco | adiciono a vaga | a vaga é salva com `source = 'greenhouse'` e campos normalizados |
+| `RN-M2: unsupported link asks for pasted text` | link do LinkedIn | adiciono a vaga | nenhuma requisição é feita ao LinkedIn e o app pede o texto |
+| `RN-M2: AI extracts fields from pasted text` | texto válido de uma vaga | envio o texto | vejo título, empresa e local para conferir; ao salvar, `source = 'manual'` |
+| `RN-M3: existing job is not duplicated` | vaga do Gupy já ingerida | colo o link dela | nenhum registro novo e o app abre a vaga existente |
+| `RN-M4: added job is scored right away` | vaga recém-adicionada | termino a adição | a vaga tem `skills`, `area` e um `job_match` com nota |
+| `RN-M5: added job shows the manual badge` | vaga com `added_by` = eu | abro `/vagas` | o card mostra "Adicionada por você" |
+| `RN-M6: manual job is private` | vaga `manual` adicionada pelo usuário A | o usuário B lista as vagas | a vaga não aparece para B |
+| `RN-M7: added job enters kanban as saved` | vaga recém-adicionada | abro `/candidaturas` | a vaga está em "Salva" |
+| `RN-M8: ingestion keeps added_by` | vaga do Gupy com `added_by` = eu | a ingestão diária atualiza essa vaga | `added_by` continua sendo eu |
+| `RN-M9: manual jobs are excluded from market stats` | 1 vaga `manual` com Rust | abro `/mercado` | Rust não ganha contagem por causa dela |
+| `RN-M10: closed job shows an error and saves nothing` | link do Greenhouse que retorna 404 | adiciono a vaga | mensagem "vaga encerrada ou não encontrada" e nada é salvo |
+| `RN-M11: daily limit is enforced` | já adicionei 20 vagas hoje | tento adicionar a 21ª | recebo a mensagem de limite e nada é salvo |
+
+#### O que muda no código
+
+| Parte | Mudança |
+|---|---|
+| Banco | Migration do Drizzle: valor `manual` no enum `source` e coluna `jobs.added_by uuid null` referenciando `profiles`. |
+| RLS de `jobs` | Leitura: `source <> 'manual' or added_by = auth.uid()`. Escrita de `manual` só pelo próprio usuário. |
+| Adapters | Novo método `fetchJob(id)` em Gupy, Greenhouse e Lever. |
+| Ingestão | O upsert não sobrescreve `added_by`. |
+| IA | Novo prompt de extração com schema Zod `{ title, company, location, workplace_type }`, com 1 retry igual ao score. |
+| `/vagas` | Botão "Adicionar vaga" com modal: campo de link e, se a fonte não for suportada, área para colar o texto e conferir os campos. Selo no card e opção "Adicionadas por mim" no filtro de fonte. |
+| `/mercado` | Consulta ignora `source = 'manual'`. |
+| `.env.example` | `MAX_MANUAL_ADDS_PER_DAY=20`. |
+
+#### Fora do escopo
+- Abrir ou fazer scraping da página de qualquer link.
+- Extensão de navegador para adicionar com um clique.
+- Editar os campos de uma vaga de Gupy, Greenhouse ou Lever.
+
+#### Perguntas em aberto
+- O Gupy tem endpoint para buscar uma vaga só pelo ID? O `job-search` atual é de busca. Se não tiver, o link do Gupy cai no caminho 2 (texto colado).
+- O link do Greenhouse traz o token da empresa na URL. Aceitar empresas que não estão em `src/config/companies.ts`? Sugestão: sim, porque o token vem do próprio link.
