@@ -16,3 +16,10 @@ export async function getMyProfile(): Promise<Profile | null> {
     .limit(1);
   return profile ?? null;
 }
+
+// Perfil por id, para quem NÃO tem sessão do navegador (o servidor MCP, que
+// descobre o id pelo token). Nunca passe aqui um id vindo do usuário.
+export async function getProfileById(userId: string): Promise<Profile | null> {
+  const [profile] = await db.select().from(profiles).where(eq(profiles.id, userId)).limit(1);
+  return profile ?? null;
+}

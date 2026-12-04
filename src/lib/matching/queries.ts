@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, gte, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { jobMatches, jobs } from "@/lib/db/schema";
 import type { JobFilters } from "./filters";
@@ -7,10 +7,29 @@ import { recentJobCondition } from "./run";
 
 const PAGE_LIMIT = 100;
 
+// Opções extras usadas pelo servidor MCP (a tela /vagas não usa).
+type RankedJobsOptions = {
+  sinceDays?: number; // só vagas publicadas (ou buscadas) nos últimos N dias
+  limit?: number;
+};
+
 // Vagas do usuário com nota, da maior para a menor, aplicando os filtros da tela.
-// Recebe o userId de quem chamou (a página pega da sessão com requireUser).
-export async function getRankedJobs(userId: string, filters: JobFilters) {
+// Recebe o userId de quem chamou (a página pega da sessão com requireUser;
+// o MCP pega do token).
+export async function getRankedJobs(
+  userId: string,
+  filters: JobFilters,
+  options: RankedJobsOptions = {},
+) {
   const conditions: SQL[] = [eq(jobMatches.userId, userId), recentJobCondition];
+  if (options.sinceDays !== undefined) {
+    conditions.push(
+      gte(
+        sql`coalesce(${jobs.publishedAt}, ${jobs.fetchedAt})`,
+        sql`now() - make_interval(days => ${options.sinceDays})`,
+      ),
+    );
+  }
   if (filters.fonte) conditions.push(eq(jobs.source, filters.fonte));
   if (filters.modelo) conditions.push(eq(jobs.workplaceType, filters.modelo));
   if (filters.origem) {
@@ -37,7 +56,7 @@ export async function getRankedJobs(userId: string, filters: JobFilters) {
     .innerJoin(jobs, eq(jobs.id, jobMatches.jobId))
     .where(and(...conditions))
     .orderBy(desc(jobMatches.score), desc(jobs.publishedAt))
-    .limit(PAGE_LIMIT);
+    .limit(options.limit ?? PAGE_LIMIT);
 }
 
 export type RankedJob = Awaited<ReturnType<typeof getRankedJobs>>[number];

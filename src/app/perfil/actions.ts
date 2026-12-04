@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { profiles } from "@/lib/db/schema";
 import { analyzeCv, type CvAnalysis } from "@/lib/insights/cv-analysis";
+import { createTokenForUser, revokeTokenForUser } from "@/lib/mcp/tokens";
 import { getMyProfile } from "@/lib/profile/queries";
 
 const MAX_CV_ANALYSES_PER_DAY = 5;
@@ -43,4 +44,26 @@ export async function analyzeMyCv(): Promise<AnalyzeCvResult> {
 
   revalidatePath("/perfil");
   return { ok: true, analysis };
+}
+
+export type GenerateMcpTokenResult = { ok: true; token: string } | { ok: false; error: string };
+
+// Gera (ou troca) o token pessoal do MCP do usuário logado.
+// O token volta em texto puro só nesta resposta; o banco guarda só o hash.
+export async function generateMcpToken(): Promise<GenerateMcpTokenResult> {
+  const user = await requireUser();
+  const profile = await getMyProfile();
+  if (!profile) return { ok: false, error: "Preencha o perfil primeiro." };
+  if (profile.isDemo) return { ok: false, error: DEMO_BLOCKED_ERROR };
+
+  const token = await createTokenForUser(user.id);
+  revalidatePath("/perfil");
+  return { ok: true, token };
+}
+
+export async function revokeMcpToken(): Promise<{ ok: boolean }> {
+  const user = await requireUser();
+  await revokeTokenForUser(user.id);
+  revalidatePath("/perfil");
+  return { ok: true };
 }
