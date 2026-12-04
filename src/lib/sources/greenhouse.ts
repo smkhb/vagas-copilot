@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   BRAZIL_FRIENDLY_LOCATION,
-  BRAZIL_LOCATION,
+  isOutsideBrazil,
   GREENHOUSE_COMPANIES,
   type GreenhouseCompany,
 } from "@/config/companies";
@@ -87,11 +87,10 @@ export async function fetchGreenhouseJob(
   // Empresa que acompanhamos: usa o nome e o flag da config.
   // Empresa nova: o nome vem da API, e ela é internacional se o local não for no Brasil.
   const known = companies.find((c) => c.token === token);
-  const location = job.location?.name ?? "";
   const company: GreenhouseCompany = known ?? {
     token,
     name: job.company_name?.trim() || token,
-    international: location !== "" && !BRAZIL_LOCATION.test(location),
+    international: isOutsideBrazil(job.location?.name?.trim() || null),
   };
   return toNormalizedJob(job, company);
 }
