@@ -346,3 +346,6 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 - ~~O Gupy tem endpoint por ID?~~ Não (2026-12): o link do Gupy é procurado no banco e, se não estiver lá, cai no caminho 2.
 - ~~Aceitar empresas do Greenhouse fora de `companies.ts`?~~ Sim. `is_international` vem da config; para empresa fora dela, é `true` só se o local não for do Brasil.
 - A vaga adicionada não passa pelo pré-filtro: eu escolhi a vaga, então ela sempre recebe nota.
+
+#### Tradeoffs aceitos
+- **Selo de vaga pública adicionada por duas pessoas.** `added_by` guarda só a primeira pessoa que adicionou uma vaga de Gupy ou Greenhouse. Se o usuário A adiciona a vaga e depois o usuário B cola o mesmo link, B abre a vaga existente (RN-M3), ganha a candidatura e a nota, mas não o selo "Adicionada por você", nem a vê no filtro "Adicionadas por mim". Motivo: uma coluna é simples e cobre o caso comum (uma pessoa por vaga). A alternativa certa seria uma tabela `user_added_jobs (user_id, job_id)`, que fica para quando o caso aparecer de verdade.
