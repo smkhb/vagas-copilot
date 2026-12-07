@@ -411,7 +411,7 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 
 [38;5;231m| Parte | Mudança |[0m
 [38;5;231m|---|---|[0m
-[38;5;231m| Banco | Migration do Drizzle: tabela `job_research (id, user_id → profiles, job_id → jobs, mode enum('web','colado'), result jsonb, sources jsonb, model, created_at, updated_at, UNIQUE(user_id, job_id))`. RLS: só o dono lê e escreve. |[0m
+[38;5;231m| Banco | Migration do Drizzle: tabela `job_research (id, user_id → profiles, job_id → jobs, mode enum('web','colado'), result jsonb, sources jsonb, model, created_at, updated_at, UNIQUE(user_id, job_id))`. RLS: só o dono lê; a escrita é só pelo servidor (igual a `applications`). |[0m
 [38;5;231m| IA | `src/lib/research/`: prompts, chamada de busca (Sonnet 5.5) e chamada estruturada (Sonnet 5.5 com `fallbacks: "default"`, como a carta). |[0m
 [38;5;231m| Limites | Novos kinds em `ai_requests`: `pesquisa_web` e `pesquisa_colada`. |[0m
 [38;5;231m| `/vagas/[id]` | Card "Pesquisa da vaga": dois botões, confirmação de custo, textarea, resultado, fontes e dica de projeto. `getJobDetail` traz a pesquisa do usuário. |[0m
