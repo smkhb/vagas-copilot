@@ -3,29 +3,16 @@
 ## Feito
 - Fases 0–7 do SPEC (MVP + MCP), no ar em https://vagas-copilot.vercel.app.
 - §12.1 Skills extraídas do CV (PR #9).
-
-## Em andamento — §12.2 Adicionar vaga manualmente (branch `feat-2/vaga-manual`)
-- [x] SPEC: testes aprovados; Lever vai para o texto colado; Gupy sem endpoint por id.
-- [x] Banco: `manual` no enum `job_source` (0012) e `jobs.added_by` + RLS (0013).
-- [x] Isolamento: `visibleJobsCondition` nas queries que leem `jobs`; `/mercado` ignora `manual`.
-- [x] `parseJobUrl`, `fetchGreenhouseJob`, extração com IA, `scoreAndSaveMatch`, limite diário.
-- [x] Actions `addJobFromUrl`, `extractJobFields`, `saveManualJob`.
-- [x] Modal "Adicionar vaga", selo "Adicionada por você", filtro "Adicionadas por mim".
-- [ ] Rodar `npm run db:migrate` (precisa de ok).
-- [ ] Teste manual do checklist (ver abaixo) e PR.
+- §12.2 Adicionar vaga manualmente (PR #10, mergeado em 2026-12-04; migrations 0012 e 0013 aplicadas).
+  - Testado em produção pelo usuário. Conferência no banco (só leitura, 2026-12-07):
+    - 2 vagas `manual`, cada uma com `added_by` e sem duplicata (RN-M3, RN-M5);
+    - as duas com nota (RN-M4) e candidatura (RN-M7);
+    - nenhuma nota de vaga `manual` dada a outro usuário (RN-M6).
+  - Ainda não exercitado em produção: o link do Greenhouse (nenhuma vaga de Gupy/Greenhouse com `added_by`), por isso RN-M8 também não pôde ser vista.
 
 ## Próximo
-- Abrir PR da §12.2 depois do teste manual.
+- Colar uma vez um link do Greenhouse em produção. No dia seguinte, depois da ingestão, conferir se `added_by` continua preenchido (RN-M8).
 - PR separado: testes de banco para RN-M3, M4, M6, M7, M8 e M9. Decidido (2026-12-04): usar um Postgres separado, nunca o `DATABASE_URL` de produção; opção preferida é PGlite (devDependency nova, pedir ok).
 
 ## Perguntas em aberto
 - Recalcular `job_matches` quando o perfil ganha skills novas (§12.1)?
-
-## Checklist manual da §12.2
-1. Link do Greenhouse novo → vaga com nota, selo e em "Salva" no kanban.
-2. Mesmo link de novo → abre a existente, sem registro novo.
-3. Link do LinkedIn → pede o texto; colo, confiro e salvo como `manual`.
-4. Outro usuário não vê a vaga manual; `/vagas/[id]` dela dá 404.
-5. `/mercado` não conta a vaga manual.
-6. Link do Greenhouse encerrado → "Vaga encerrada ou não encontrada." e nada salvo.
-7. `MAX_MANUAL_ADDS_PER_DAY=1` → a 2ª adição é bloqueada.
