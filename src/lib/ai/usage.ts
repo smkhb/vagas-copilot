@@ -10,7 +10,8 @@ export type AiRequestKind =
   | "manual_add" // vaga adicionada à mão (§12.2, RN-M11)
   | "manual_extract" // extração da IA do texto colado (§12.2)
   | "pesquisa_web" // pesquisa da vaga com busca na web (§12.3, RN-P7)
-  | "pesquisa_colada"; // pesquisa da vaga com texto colado (§12.3, RN-P7)
+  | "pesquisa_colada" // pesquisa da vaga com texto colado (§12.3, RN-P7)
+  | "cv_vaga"; // CV reescrito para uma vaga (§12.4, RN-C8)
 
 // Quantas chamadas desse tipo o usuário fez nas últimas 24 h.
 export async function countAiRequestsLastDay(userId: string, kind: AiRequestKind): Promise<number> {

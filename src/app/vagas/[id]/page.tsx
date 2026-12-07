@@ -129,6 +129,8 @@ async function JobDetailView({
         fitSummary={application?.fitSummary ?? null}
         coverLetter={application?.coverLetter ?? null}
         notes={application?.notes ?? null}
+        tailoredCv={application?.tailoredCv ?? null}
+        projectUrl={application?.projectUrl ?? null}
         canGenerate={!profile?.isDemo}
       />
 

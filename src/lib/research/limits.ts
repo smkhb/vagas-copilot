@@ -4,7 +4,7 @@ export const DEFAULT_MAX_WEB_RESEARCH_PER_DAY = 3;
 export const DEFAULT_MAX_PASTED_RESEARCH_PER_DAY = 10;
 
 // Lê um inteiro positivo do ambiente. Valor ausente ou inválido → padrão.
-function readLimit(raw: string | undefined, fallback: number): number {
+export function readLimit(raw: string | undefined, fallback: number): number {
   const value = Number(raw);
   return Number.isInteger(value) && value > 0 ? value : fallback;
 }

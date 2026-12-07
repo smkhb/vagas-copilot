@@ -214,6 +214,11 @@ export const applications = pgTable(
     coverLetter: text("cover_letter"),
     // Quando a IA gerou a carta pela última vez (usado no limite diário).
     coverLetterGeneratedAt: timestamp("cover_letter_generated_at", { withTimezone: true }),
+    // CV reescrito para esta vaga (§12.4). Gerar de novo substitui (sem histórico).
+    tailoredCv: text("tailored_cv"),
+    tailoredCvGeneratedAt: timestamp("tailored_cv_generated_at", { withTimezone: true }),
+    // Link do projeto usado no CV (opcional). Só https, validado na action.
+    projectUrl: text("project_url"),
     notes: text("notes"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

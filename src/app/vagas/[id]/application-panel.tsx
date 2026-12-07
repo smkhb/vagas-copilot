@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { STATUSES, STATUS_LABEL, type ApplicationStatus } from "@/lib/applications/status";
+import { TailoredCvPanel } from "./tailored-cv-panel";
 
 type Props = {
   jobId: string;
@@ -15,6 +16,8 @@ type Props = {
   fitSummary: string[] | null;
   coverLetter: string | null;
   notes: string | null;
+  tailoredCv: string | null; // CV para a vaga (§12.4)
+  projectUrl: string | null;
   canGenerate: boolean; // false no modo demo: a IA fica desativada
 };
 
@@ -167,6 +170,14 @@ export function ApplicationPanel(props: Props) {
           )}
         </CardContent>
       </Card>
+
+      <TailoredCvPanel
+        jobId={jobId}
+        tailoredCv={props.tailoredCv}
+        projectUrl={props.projectUrl}
+        canGenerate={props.canGenerate}
+        onApplicationCreated={() => setStatus((current) => current ?? "salva")}
+      />
 
       <Card>
         <CardHeader>

@@ -427,7 +427,7 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 
 [38;5;231m### 12.4 Currículo para a vaga[0m
 
-[38;5;231m**Status:** proposto, aguardando aprovação dos testes. Depende da §12.3 só como contexto opcional.[0m
+[38;5;231m**Status:** testes aprovados (2026-12-07), em implementação na branch `feat-4/cv-para-vaga`. Depende da §12.3 só como contexto opcional.[0m
 
 [38;5;231m**Problema:** mando o mesmo CV para todas as vagas, e o projeto que construí para uma vaga (dica da §12.3) não aparece nele.[0m
 
@@ -444,7 +444,7 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 [38;5;231m| Regra | Descrição |[0m
 [38;5;231m|---|---|[0m
 [38;5;231m| RN-C1 | Precisa de `cv_text` no perfil. O link é opcional e, se for do GitHub, só vale no formato `https://github.com/{owner}/{repo}`. A nota é opcional, até 500 caracteres. |[0m
-[38;5;231m| RN-C2 | O README é buscado com timeout e 1 retry e cortado em 6.000 caracteres. Se o repo for privado, não existir ou bater no rate limit, aparece uma mensagem clara e dá para gerar só com a nota. |[0m
+[38;5;231m| RN-C2 | O README é buscado com timeout e 1 retry e cortado em 6.000 caracteres. Se o repo for privado, não existir ou bater no rate limit (403/429), aparece uma mensagem clara, nenhuma chamada de IA é feita e dá para apagar o link e gerar só com a nota. |[0m
 [38;5;231m| RN-C3 | **Honestidade:** a IA só reorganiza e reescreve o que está no CV, no README, na nota e no perfil. Nunca inventa empresa, cargo, data, número ou skill. |[0m
 [38;5;231m| RN-C4 | Checagem sem IA: skills do dicionário que aparecem no CV gerado e não aparecem em nenhuma fonte geram um aviso visível ("Confira: X não aparece no seu CV nem no projeto"). |[0m
 [38;5;231m| RN-C5 | Se existir pesquisa da §12.3 para a vaga, ela entra no prompt como contexto. Se não existir, o CV é gerado mesmo assim. |[0m
@@ -460,13 +460,18 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 [38;5;231m| `RN-C1: rejects non-GitHub or invalid repo URLs` | `http://github.com/a/b`, `https://gitlab.com/a/b`, `https://github.com/a`, `javascript:alert(1)` | chamo `parseRepoUrl` | recebo `null` |[0m
 [38;5;231m| `RN-C1: profile without CV cannot generate` | perfil sem `cv_text` | clico em gerar | mensagem "Envie seu CV primeiro" e nenhuma chamada de IA |[0m
 [38;5;231m| `RN-C2: README is decoded and truncated` | resposta da API com README em base64 de 10.000 caracteres | busco o README | recebo o texto decodificado, cortado em 6.000 |[0m
-[38;5;231m| `RN-C2: missing repo shows an error` | API do GitHub responde 404 | busco o README | erro "repositório não encontrado ou privado" |[0m
+[38;5;231m| `RN-C2: missing repo shows an error` | API do GitHub responde 404 | busco o README | erro "repositório não encontrado ou privado" |
+| `RN-C2: rate limit shows an error` | API do GitHub responde 403 | busco o README | erro de limite do GitHub, sugerindo gerar só com a nota |[0m
 [38;5;231m| `RN-C3: prompt forbids inventing facts` | qualquer entrada | monto o prompt | o system prompt contém a regra de honestidade e as fontes vêm em tags de conteúdo |[0m
 [38;5;231m| `RN-C4: flags skills not present in sources` | CV original com React; README com Docker; CV gerado com React, Docker e Kubernetes | chamo `findInventedSkills` | recebo `["Kubernetes"]` |[0m
 [38;5;231m| `RN-C4: no warning when everything has a source` | CV gerado só com skills das fontes | chamo `findInventedSkills` | recebo `[]` |[0m
 [38;5;231m| `RN-C5: research is optional context` | vaga sem pesquisa e outra com pesquisa | monto o prompt | o primeiro não tem a tag de pesquisa; o segundo tem |[0m
 [38;5;231m| `RN-C6: generated CV is saved on the application` | vaga sem candidatura | gero o CV | candidatura "Salva" com `tailored_cv` e `project_url` preenchidos |[0m
-[38;5;231m| `RN-C8: daily limit is enforced` | já gerei 5 CVs hoje | peço o 6º | mensagem de limite, sem chamada de IA |[0m
+[38;5;231m| `RN-C8: daily limit is enforced` | já gerei 5 CVs hoje | peço o 6º | mensagem de limite, sem chamada de IA |
+
+Os testes de RN-C1 (perfil sem CV), RN-C6 e RN-C8 passam pela action e pelo banco. Eles ficam no PR separado de testes de banco (PGlite) e, até lá, são conferidos à mão.
+
+O aviso da RN-C4 aparece só logo depois de gerar, porque o README não é salvo e a checagem não pode ser refeita depois.[0m
 
 [38;5;231m#### O que muda no código[0m
 
