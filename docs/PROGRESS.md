@@ -12,7 +12,7 @@
   - Ainda não exercitado em produção: o link do Greenhouse (nenhuma vaga de Gupy/Greenhouse com `added_by`), por isso RN-M8 também não pôde ser vista.
 
 ## Em andamento
-- §12.4 CV para a vaga (branch `feat-4/cv-para-vaga`, 2026-12-07): código e testes puros prontos (lint, typecheck e 238 testes passando). Migration 0015 (3 colunas em `applications`) aplicada e conferida no banco. Falta: testar à mão e abrir o PR.
+- §12.4 CV para a vaga (branch `feat-4/cv-para-vaga`, 2026-12-07): código e testes puros prontos (lint, typecheck e 238 testes passando). Migration 0015 (3 colunas em `applications`) aplicada e conferida no banco. Testado à mão pelo usuário (2026-12-07). PR #13 aberto, aguardando merge.
 
 ## Próximo
 - Colar uma vez um link do Greenhouse em produção. No dia seguinte, depois da ingestão, conferir se `added_by` continua preenchido (RN-M8).
