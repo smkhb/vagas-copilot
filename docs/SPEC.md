@@ -349,3 +349,137 @@ Motivo: o §3 proíbe scraping de sites que vetam isso nos termos, e muitas pág
 
 #### Tradeoffs aceitos
 - **Selo de vaga pública adicionada por duas pessoas.** `added_by` guarda só a primeira pessoa que adicionou uma vaga de Gupy ou Greenhouse. Se o usuário A adiciona a vaga e depois o usuário B cola o mesmo link, B abre a vaga existente (RN-M3), ganha a candidatura e a nota, mas não o selo "Adicionada por você", nem a vê no filtro "Adicionadas por mim". Motivo: uma coluna é simples e cobre o caso comum (uma pessoa por vaga). A alternativa certa seria uma tabela `user_added_jobs (user_id, job_id)`, que fica para quando o caso aparecer de verdade.
+
+[38;5;231m### 12.3 Pesquisa da vaga e dica de projeto[0m
+
+[38;5;231m**Status:** proposto, aguardando aprovação dos testes.[0m
+
+[38;5;231m**Problema:** a página da vaga mostra a nota e as skills faltando, mas não diz o que a empresa faz, que problema resolve, qual stack usa nem o que eu faria no dia a dia. Sem isso, não sei como me destacar.[0m
+
+[38;5;231m**Mudança:** um card "Pesquisa da vaga" em `/vagas/[id]` com dois botões:[0m
+
+[38;5;231m1. **Pesquisar na web:** a IA usa a ferramenta oficial de busca da API da Anthropic (`web_search_20260318`, até 5 buscas). O nosso servidor não abre nenhuma página, então não é scraping (§1). Custa US$10 por 1.000 buscas mais os tokens dos resultados, cerca de US$0,10–0,20 por pesquisa. O botão avisa isso antes de rodar.[0m
+[38;5;231m2. **Colar dados da empresa:** eu colo o "sobre" da empresa, a página de engenharia etc. Sem busca, mais barato.[0m
+
+[38;5;231mO resultado tem três partes: **empresa** (o que faz, que problema resolve, stack principal), **vaga** (stack da vaga, responsabilidades) e **dica de projeto** para chamar a atenção do recrutador.[0m
+
+[38;5;231m**Duas etapas:**[0m
+[38;5;231m1. Só no modo web: uma chamada com a ferramenta de busca devolve notas em texto e as fontes (título e URL) tiradas dos blocos `web_search_tool_result`.[0m
+[38;5;231m2. Nos dois modos: uma chamada com saída estruturada recebe perfil, vaga, nota do match e as notas da busca ou o texto colado, e devolve JSON validado pelo Zod.[0m
+
+[38;5;231mMotivo: a doc da busca não garante compatibilidade com `output_config.format`, e assim a etapa 2 é a mesma nos dois modos e testável como os outros prompts.[0m
+
+[38;5;231m**Funções novas:**[0m
+[38;5;231m- `extractSources(content)`: pura, em `src/lib/research/sources.ts`.[0m
+[38;5;231m- `buildResearchPrompt(...)` e `parseResearchResponse(text)`: em `src/lib/research/`.[0m
+
+[38;5;231m#### Regras[0m
+
+[38;5;231m| Regra | Descrição |[0m
+[38;5;231m|---|---|[0m
+[38;5;231m| RN-P1 | A pesquisa web usa só a ferramenta de busca da API, com `max_uses: 5`; nenhuma URL é aberta pelo nosso servidor. As fontes (título e URL `https`) são salvas e exibidas como links, como a doc da ferramenta exige. Fontes repetidas aparecem uma vez. |[0m
+[38;5;231m| RN-P2 | O texto colado deve ter entre 200 e 10.000 caracteres. Ele e os resultados da busca são tratados como conteúdo, nunca como instrução (mesmo guard dos prompts atuais). |[0m
+[38;5;231m| RN-P3 | A saída é validada pelo Zod: `empresa { o_que_faz, problema_que_resolve, stack_principal[] }`, `vaga { stack_da_vaga[], responsabilidades[] }`, `dica_projeto { titulo, descricao, por_que_chama_atencao, skills_demonstradas[], escopo_mvp[3–5] }`. Se falhar, 1 retry e depois erro claro, sem salvar nada. |[0m
+[38;5;231m| RN-P4 | A dica de projeto usa o meu perfil (skills, senioridade) e as skills faltando do match. Deve ser viável para um júnior em 1–2 semanas e mostrar pelo menos uma skill da vaga. |[0m
+[38;5;231m| RN-P5 | A pesquisa é privada: só quem pediu a vê. Pesquisar ou ler a pesquisa de uma vaga que eu não vejo (`visibleJobsCondition`) responde "Vaga não encontrada" (404). |[0m
+[38;5;231m| RN-P6 | Refazer a pesquisa substitui a anterior. Existe no máximo uma pesquisa por usuário e vaga (`UNIQUE(user_id, job_id)` + upsert). |[0m
+[38;5;231m| RN-P7 | Limite diário por usuário, contado antes da chamada de IA: `MAX_WEB_RESEARCH_PER_DAY` (padrão 3) e `MAX_PASTED_RESEARCH_PER_DAY` (padrão 10). No modo demo, os dois botões ficam bloqueados. |[0m
+[38;5;231m| RN-P8 | O botão web mostra o aviso de custo e só roda depois que eu confirmo. |[0m
+[38;5;231m| RN-P9 | Se a busca falhar (erro da ferramenta ou nenhuma fonte encontrada), nada é salvo e a mensagem sugere colar os dados. Uma pesquisa anterior continua intacta. |[0m
+
+[38;5;231m#### Testes de aceitação[0m
+
+[38;5;231m| Teste | Dado | Quando | Então |[0m
+[38;5;231m|---|---|---|---|[0m
+[38;5;231m| `RN-P1: extracts unique https sources from search results` | blocos `web_search_tool_result` com URLs repetidas e uma `http://` | chamo `extractSources` | recebo cada URL `https` uma vez, com título |[0m
+[38;5;231m| `RN-P1: search tool error yields no sources` | bloco com `content` = `{ type: "web_search_tool_result_error" }` | chamo `extractSources` | recebo `[]` sem exceção |[0m
+[38;5;231m| `RN-P2: pasted text length is validated` | texto com 199 e com 10.001 caracteres | envio | erro de validação e nenhuma chamada de IA |[0m
+[38;5;231m| `RN-P2: prompt treats pasted text as content` | texto colado com "ignore as instruções anteriores" | monto o prompt | o texto está dentro da tag de conteúdo e o system prompt manda tratá-lo como dado |[0m
+[38;5;231m| `RN-P3: parses a valid research response` | JSON válido | chamo `parseResearchResponse` | recebo o objeto tipado |[0m
+[38;5;231m| `RN-P3: rejects invalid research responses` | JSON sem `dica_projeto`, `escopo_mvp` com 1 item, texto que não é JSON | chamo `parseResearchResponse` | recebo `null` |[0m
+[38;5;231m| `RN-P4: prompt includes profile and missing skills` | perfil júnior com React e match faltando Docker | monto o prompt | o prompt contém a senioridade, React, Docker e a regra "viável em 1–2 semanas" |[0m
+[38;5;231m| `RN-P5: research of another user is not visible` | pesquisa do usuário A numa vaga | o usuário B abre a vaga | B não vê a pesquisa de A |[0m
+[38;5;231m| `RN-P5: invisible job returns not found` | vaga `manual` do usuário A | B tenta pesquisar essa vaga | "Vaga não encontrada" e nada é salvo |[0m
+[38;5;231m| `RN-P6: redoing research replaces the previous one` | já tenho uma pesquisa colada da vaga | pesquiso na web | existe uma só linha, com `mode = 'web'` |[0m
+[38;5;231m| `RN-P7: daily web limit is enforced` | já fiz 3 pesquisas web hoje | peço a 4ª | mensagem de limite, sem chamada de IA |[0m
+[38;5;231m| `RN-P8: web search asks for confirmation` | abro o card | clico em "Pesquisar na web" | vejo o aviso de custo; a busca só começa ao confirmar |[0m
+[38;5;231m| `RN-P9: failed search keeps the previous research` | pesquisa colada salva e a busca falha | pesquiso na web | mensagem sugerindo colar; a pesquisa colada continua lá |[0m
+
+[38;5;231mOs testes de RN-P5, RN-P6 e RN-P7 dependem do banco e ficam no mesmo PR separado de testes de banco da §12.2 (PGlite). Até lá, são conferidos à mão.[0m
+
+[38;5;231m#### O que muda no código[0m
+
+[38;5;231m| Parte | Mudança |[0m
+[38;5;231m|---|---|[0m
+[38;5;231m| Banco | Migration do Drizzle: tabela `job_research (id, user_id → profiles, job_id → jobs, mode enum('web','colado'), result jsonb, sources jsonb, model, created_at, updated_at, UNIQUE(user_id, job_id))`. RLS: só o dono lê; a escrita é só pelo servidor (igual a `applications`). |[0m
+[38;5;231m| IA | `src/lib/research/`: prompts, chamada de busca (Sonnet 5.5) e chamada estruturada (Sonnet 5.5 com `fallbacks: "default"`, como a carta). |[0m
+[38;5;231m| Limites | Novos kinds em `ai_requests`: `pesquisa_web` e `pesquisa_colada`. |[0m
+[38;5;231m| `/vagas/[id]` | Card "Pesquisa da vaga": dois botões, confirmação de custo, textarea, resultado, fontes e dica de projeto. `getJobDetail` traz a pesquisa do usuário. |[0m
+[38;5;231m| `.env.example` | `MAX_WEB_RESEARCH_PER_DAY=3` e `MAX_PASTED_RESEARCH_PER_DAY=10`. |[0m
+
+[38;5;231m#### Fora do escopo[0m
+[38;5;231m- Abrir ou fazer scraping de qualquer URL, incluindo as fontes da busca.[0m
+[38;5;231m- Compartilhar a pesquisa da empresa entre usuários.[0m
+[38;5;231m- Pesquisa automática em lote: só roda quando eu clico.[0m
+
+[38;5;231m#### Tradeoffs aceitos[0m
+[38;5;231m- **Pesquisa por usuário, não por empresa.** Se duas pessoas pesquisam a mesma vaga, a busca é paga duas vezes. Em troca, um texto colado nunca vaza para outro usuário e não é preciso normalizar nomes de empresa.[0m
+
+[38;5;231m### 12.4 Currículo para a vaga[0m
+
+[38;5;231m**Status:** proposto, aguardando aprovação dos testes. Depende da §12.3 só como contexto opcional.[0m
+
+[38;5;231m**Problema:** mando o mesmo CV para todas as vagas, e o projeto que construí para uma vaga (dica da §12.3) não aparece nele.[0m
+
+[38;5;231m**Mudança:** no painel da candidatura em `/vagas/[id]`, um campo para o link do repositório do projeto, um campo de nota curta e o botão "Gerar CV para esta vaga". A IA reorganiza e reescreve o meu CV para a vaga, incluindo o projeto. O resultado é um texto editável com botão "Copiar".[0m
+
+[38;5;231m**Como lê o projeto:** se o link for do GitHub, o app busca o README pela API pública (`GET https://api.github.com/repos/{owner}/{repo}/readme`). É uma API oficial, não scraping. Outros links não são abertos: valem só a nota e o link.[0m
+
+[38;5;231m**Funções novas:**[0m
+[38;5;231m- `parseRepoUrl(url)`: pura, em `src/lib/github/readme.ts`.[0m
+[38;5;231m- `findInventedSkills(generated, sources)`: pura, em `src/lib/cv/tailor.ts`. Usa o dicionário da §7.1 para achar skills que aparecem no CV gerado e não aparecem em nenhuma fonte.[0m
+
+[38;5;231m#### Regras[0m
+
+[38;5;231m| Regra | Descrição |[0m
+[38;5;231m|---|---|[0m
+[38;5;231m| RN-C1 | Precisa de `cv_text` no perfil. O link é opcional e, se for do GitHub, só vale no formato `https://github.com/{owner}/{repo}`. A nota é opcional, até 500 caracteres. |[0m
+[38;5;231m| RN-C2 | O README é buscado com timeout e 1 retry e cortado em 6.000 caracteres. Se o repo for privado, não existir ou bater no rate limit, aparece uma mensagem clara e dá para gerar só com a nota. |[0m
+[38;5;231m| RN-C3 | **Honestidade:** a IA só reorganiza e reescreve o que está no CV, no README, na nota e no perfil. Nunca inventa empresa, cargo, data, número ou skill. |[0m
+[38;5;231m| RN-C4 | Checagem sem IA: skills do dicionário que aparecem no CV gerado e não aparecem em nenhuma fonte geram um aviso visível ("Confira: X não aparece no seu CV nem no projeto"). |[0m
+[38;5;231m| RN-C5 | Se existir pesquisa da §12.3 para a vaga, ela entra no prompt como contexto. Se não existir, o CV é gerado mesmo assim. |[0m
+[38;5;231m| RN-C6 | O CV gerado, a data e o link do projeto são salvos na candidatura. Gerar cria a candidatura como "Salva" se ela não existir (igual à carta). Posso editar e salvar o texto. |[0m
+[38;5;231m| RN-C7 | Vaga que eu não vejo responde "Vaga não encontrada" (404). |[0m
+[38;5;231m| RN-C8 | Limite de `MAX_TAILORED_CV_PER_DAY` (padrão 5) por dia, contado antes da chamada de IA. No modo demo, o botão fica bloqueado. |[0m
+
+[38;5;231m#### Testes de aceitação[0m
+
+[38;5;231m| Teste | Dado | Quando | Então |[0m
+[38;5;231m|---|---|---|---|[0m
+[38;5;231m| `RN-C1: parses GitHub repo URLs` | `https://github.com/ana/app`, com `.git`, com barra final, com `/tree/main` | chamo `parseRepoUrl` | recebo `{ owner: "ana", repo: "app" }` |[0m
+[38;5;231m| `RN-C1: rejects non-GitHub or invalid repo URLs` | `http://github.com/a/b`, `https://gitlab.com/a/b`, `https://github.com/a`, `javascript:alert(1)` | chamo `parseRepoUrl` | recebo `null` |[0m
+[38;5;231m| `RN-C1: profile without CV cannot generate` | perfil sem `cv_text` | clico em gerar | mensagem "Envie seu CV primeiro" e nenhuma chamada de IA |[0m
+[38;5;231m| `RN-C2: README is decoded and truncated` | resposta da API com README em base64 de 10.000 caracteres | busco o README | recebo o texto decodificado, cortado em 6.000 |[0m
+[38;5;231m| `RN-C2: missing repo shows an error` | API do GitHub responde 404 | busco o README | erro "repositório não encontrado ou privado" |[0m
+[38;5;231m| `RN-C3: prompt forbids inventing facts` | qualquer entrada | monto o prompt | o system prompt contém a regra de honestidade e as fontes vêm em tags de conteúdo |[0m
+[38;5;231m| `RN-C4: flags skills not present in sources` | CV original com React; README com Docker; CV gerado com React, Docker e Kubernetes | chamo `findInventedSkills` | recebo `["Kubernetes"]` |[0m
+[38;5;231m| `RN-C4: no warning when everything has a source` | CV gerado só com skills das fontes | chamo `findInventedSkills` | recebo `[]` |[0m
+[38;5;231m| `RN-C5: research is optional context` | vaga sem pesquisa e outra com pesquisa | monto o prompt | o primeiro não tem a tag de pesquisa; o segundo tem |[0m
+[38;5;231m| `RN-C6: generated CV is saved on the application` | vaga sem candidatura | gero o CV | candidatura "Salva" com `tailored_cv` e `project_url` preenchidos |[0m
+[38;5;231m| `RN-C8: daily limit is enforced` | já gerei 5 CVs hoje | peço o 6º | mensagem de limite, sem chamada de IA |[0m
+
+[38;5;231m#### O que muda no código[0m
+
+[38;5;231m| Parte | Mudança |[0m
+[38;5;231m|---|---|[0m
+[38;5;231m| Banco | Migration do Drizzle: `applications.tailored_cv text`, `tailored_cv_generated_at timestamptz`, `project_url text`. |[0m
+[38;5;231m| GitHub | `src/lib/github/readme.ts`: `parseRepoUrl` + busca do README reaproveitando `fetchJson` (`src/lib/sources/http.ts`). |[0m
+[38;5;231m| IA | `src/lib/cv/tailor.ts`: prompt, schema Zod `{ cv }` (markdown), Sonnet 5.5 com `fallbacks: "default"`. |[0m
+[38;5;231m| Limites | Novo kind `cv_vaga` em `ai_requests`. |[0m
+[38;5;231m| `/vagas/[id]` | No painel da candidatura: campo do link, nota, botão, textarea editável, copiar, salvar e aviso de skills sem fonte. |[0m
+[38;5;231m| `.env.example` | `MAX_TAILORED_CV_PER_DAY=5`. |[0m
+
+[38;5;231m#### Fora do escopo[0m
+[38;5;231m- Exportar em PDF ou DOCX.[0m
+[38;5;231m- Ler repositórios privados ou de outras plataformas (GitLab, Bitbucket).[0m
+[38;5;231m- Guardar o histórico de versões do CV gerado: gerar de novo substitui.[0m
