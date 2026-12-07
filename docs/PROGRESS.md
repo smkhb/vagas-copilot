@@ -11,7 +11,7 @@
   - Ainda não exercitado em produção: o link do Greenhouse (nenhuma vaga de Gupy/Greenhouse com `added_by`), por isso RN-M8 também não pôde ser vista.
 
 ## Em andamento
-- §12.3 Pesquisa da vaga + dica de projeto (branch `feat-3/pesquisa-vaga`): código e testes puros prontos; migration 0014 aplicada e conferida no banco (2026-12-07). Falta testar à mão e abrir o PR.
+- §12.3 Pesquisa da vaga + dica de projeto (branch `feat-3/pesquisa-vaga`): código e testes puros prontos; migration 0014 aplicada e conferida no banco; testado à mão pelo usuário (2026-12-07). Falta abrir o PR.
 
 ## Próximo
 - §12.4 CV para a vaga (branch `feat-4/cv-para-vaga`), depois do merge da §12.3.
