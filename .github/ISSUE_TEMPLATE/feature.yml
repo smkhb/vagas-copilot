@@ -1,0 +1,29 @@
+name: 💡 Sugestão
+description: Uma ideia de funcionalidade ou melhoria. / A feature idea.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideias em inglês também são bem-vindas.
+        Lembre que o projeto **não** faz scraping de LinkedIn/Indeed nem candidatura automática (veja o README).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema isso resolve?
+      description: Conte a situação de quem procura vaga, não só a solução.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Como você imagina a solução?
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contribuição
+      options:
+        - label: Quero implementar isso (a gente combina os detalhes aqui antes)
