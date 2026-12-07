@@ -1,6 +1,7 @@
 # Progresso
 
 ## Feito
+- §12.4 CV para a vaga (PR #13, mergeado em 2026-12-07; migration 0015 aplicada; testado à mão).
 - §12.3 Pesquisa da vaga + dica de projeto (PR #12, mergeado em 2026-12-07; migration 0014 aplicada).
 - Fases 0–7 do SPEC (MVP + MCP), no ar em https://vagas-copilot.vercel.app.
 - §12.1 Skills extraídas do CV (PR #9).
@@ -12,7 +13,7 @@
   - Ainda não exercitado em produção: o link do Greenhouse (nenhuma vaga de Gupy/Greenhouse com `added_by`), por isso RN-M8 também não pôde ser vista.
 
 ## Em andamento
-- §12.4 CV para a vaga (branch `feat-4/cv-para-vaga`, 2026-12-07): código e testes puros prontos (lint, typecheck e 238 testes passando). Migration 0015 (3 colunas em `applications`) aplicada e conferida no banco. Testado à mão pelo usuário (2026-12-07). PR #13 aberto, aguardando merge.
+- Preparar o repositório para divulgação open source (branch `docs/open-source`, 2026-12-07): LICENSE MIT, README em PT-BR e inglês com as features pós-MVP e o passo a passo para subir a própria instância, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates de issue/PR e cron usando a variável `APP_URL`. Falta: criar a variável `APP_URL` no GitHub **antes do merge**, abrir o PR e ativar o "Private vulnerability reporting".
 
 ## Próximo
 - Colar uma vez um link do Greenhouse em produção. No dia seguinte, depois da ingestão, conferir se `added_by` continua preenchido (RN-M8).

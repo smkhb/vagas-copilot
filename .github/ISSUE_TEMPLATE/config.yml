@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Falha de segurança / Security issue
+    url: https://github.com/smkhb/vagas-copilot/security/advisories/new
+    about: Reporte em privado, nunca em issue pública. / Report privately, never in a public issue.
+  - name: 👀 Ver a demo / Try the demo
+    url: https://vagas-copilot.vercel.app
+    about: Clique em "Ver demo" para testar sem criar conta.
