@@ -43,4 +43,4 @@ docs/SPEC.md
 - Ao terminar uma tarefa: rode lint, typecheck e testes, e me diga o que mudou e o que testar manualmente.
 
 ## Estado atual
-Fase: **7 — MCP (pós-MVP)** (Fases 0–6 concluídas: https://vagas-copilot.vercel.app) (atualize esta linha a cada fase concluída)
+Fase: **7 — MCP (pós-MVP)** (Fases 0–6 concluídas: https://vagas-copilot.vercel.app). Mudanças pós-MVP concluídas: §12.1 e §12.2 (atualize esta linha a cada fase concluída)
