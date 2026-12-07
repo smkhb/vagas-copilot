@@ -9,7 +9,10 @@
 - **Server tools da API (web search)**: a ferramenta roda nos servidores da Anthropic, não no nosso. Por isso não é scraping nosso, mas cada busca é cobrada e as fontes precisam aparecer na tela. Respostas longas podem voltar com `stop_reason: "pause_turn"` e precisam ser continuadas. (§12.3)
 - **Upsert (`INSERT ... ON CONFLICT DO UPDATE`)**: com um UNIQUE no banco, "criar ou substituir" vira um comando só e atômico. Dois cliques ao mesmo tempo não duplicam a pesquisa. (§12.3)
 - **Checar antes de gastar**: limite diário conferido antes da chamada paga e chamada registrada antes da IA (mesmo se falhar, custou). Ainda existe uma pequena janela de corrida entre contar e registrar; para um limite de custo pessoal, isso é aceitável. (§12.3)
+- **Código de servidor no navegador**: um componente `"use client"` que importa um arquivo leva junto tudo o que esse arquivo importa. Por isso as constantes de tamanho do CV ficam em `cv/limits.ts`, e não em `tailor.ts`, que importa o SDK da Anthropic. (§12.4)
+- **Injeção de dependência simples**: `fetchReadme(repo, getJson)` recebe a função de rede como parâmetro, e o teste passa uma resposta pronta. Assim dá para testar o decode e os erros 404/403 sem internet nem mock global. (§12.4)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
 - 2026-12-07: perguntas de início de sessão (defesa em profundidade, idempotência da §12.2) ficaram sem resposta. Repetir no fim da sessão.
+- 2026-12-07 (§12.4): as mesmas duas perguntas ficaram sem resposta de novo. Fazer no fim desta sessão.
