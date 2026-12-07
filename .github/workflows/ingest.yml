@@ -11,7 +11,18 @@ jobs:
   ingest:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # URL do deploy, sem barra no final. Fica em Settings → Secrets and variables
+      # → Actions → Variables. Assim cada fork chama o próprio app, não o original.
+      APP_URL: ${{ vars.APP_URL }}
     steps:
+      - name: Confere a variável APP_URL
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::error::Crie a variável APP_URL (Settings → Secrets and variables → Actions → Variables) com a URL do deploy."
+            exit 1
+          fi
+
       - name: Chama a rota de ingestão
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -19,7 +30,7 @@ jobs:
           response=$(curl --silent --show-error --fail-with-body --max-time 300 \
             -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
-            https://vagas-copilot.vercel.app/api/cron/ingest)
+            "$APP_URL/api/cron/ingest")
           echo "$response" | jq .
           # A rota responde 207 quando alguma fonte falhou: tratamos como erro.
           echo "$response" | jq -e '.ok == true' > /dev/null
@@ -33,7 +44,7 @@ jobs:
           response=$(curl --silent --show-error --fail-with-body --max-time 300 \
             -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
-            https://vagas-copilot.vercel.app/api/cron/match)
+            "$APP_URL/api/cron/match")
           echo "$response" | jq .
           echo "$response" | jq -e '.ok == true' > /dev/null
 
@@ -46,6 +57,6 @@ jobs:
           response=$(curl --silent --show-error --fail-with-body --max-time 300 \
             -X POST \
             -H "Authorization: Bearer $CRON_SECRET" \
-            https://vagas-copilot.vercel.app/api/cron/demo)
+            "$APP_URL/api/cron/demo")
           echo "$response" | jq .
           echo "$response" | jq -e '.ok == true' > /dev/null
