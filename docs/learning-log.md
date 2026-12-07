@@ -9,9 +9,6 @@
 - **Server tools da API (web search)**: a ferramenta roda nos servidores da Anthropic, não no nosso. Por isso não é scraping nosso, mas cada busca é cobrada e as fontes precisam aparecer na tela. Respostas longas podem voltar com `stop_reason: "pause_turn"` e precisam ser continuadas. (§12.3)
 - **Upsert (`INSERT ... ON CONFLICT DO UPDATE`)**: com um UNIQUE no banco, "criar ou substituir" vira um comando só e atômico. Dois cliques ao mesmo tempo não duplicam a pesquisa. (§12.3)
 - **Checar antes de gastar**: limite diário conferido antes da chamada paga e chamada registrada antes da IA (mesmo se falhar, custou). Ainda existe uma pequena janela de corrida entre contar e registrar; para um limite de custo pessoal, isso é aceitável. (§12.3)
-- **Server tools da API (web search)**: a ferramenta roda nos servidores da Anthropic, não no nosso. Por isso não é scraping nosso, mas cada busca é cobrada e as fontes precisam aparecer na tela. Respostas longas podem voltar com `stop_reason: "pause_turn"` e precisam ser continuadas. (§12.3)
-- **Upsert (`INSERT ... ON CONFLICT DO UPDATE`)**: com um UNIQUE no banco, "criar ou substituir" vira um comando só e atômico. Dois cliques ao mesmo tempo não duplicam a pesquisa. (§12.3)
-- **Checar antes de gastar**: limite diário conferido antes da chamada paga e chamada registrada antes da IA (mesmo se falhar, custou). Ainda existe uma pequena janela de corrida entre contar e registrar; para um limite de custo pessoal, isso é aceitável. (§12.3)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
