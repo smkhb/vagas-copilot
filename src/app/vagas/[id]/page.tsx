@@ -8,7 +8,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getJobDetail } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
 import { getMyProfile } from "@/lib/profile/queries";
+import { getMyJobResearch } from "@/lib/research/queries";
 import { ApplicationPanel } from "./application-panel";
+import { ResearchPanel } from "./research-panel";
 import { AddedByYouBadge } from "../added-by-you-badge";
 
 export const metadata: Metadata = { title: "Detalhe da vaga" };
@@ -42,10 +44,12 @@ async function JobDetailView({
   // O id vem da URL: se não for um uuid, nem consulta o banco.
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [detail, profile] = await Promise.all([
+  const [detail, profile, research] = await Promise.all([
     getJobDetail(user.id, id),
     getMyProfile(),
+    getMyJobResearch(user.id, id),
   ]);
+  // Vaga invisível → 404, e a pesquisa nem é mostrada (RN-P5).
   if (!detail) notFound();
   const { job, match, application } = detail;
 
@@ -104,6 +108,20 @@ async function JobDetailView({
           Esta vaga ainda não tem nota para você.
         </p>
       )}
+
+      <ResearchPanel
+        jobId={job.id}
+        company={job.company}
+        research={
+          research && {
+            mode: research.mode,
+            result: research.result,
+            sources: research.sources,
+            updatedAt: research.updatedAt.toISOString(),
+          }
+        }
+        canGenerate={!profile?.isDemo}
+      />
 
       <ApplicationPanel
         jobId={job.id}
