@@ -99,6 +99,13 @@
       "when": 1796393430161,
       "tag": "0013_jobs_added_by",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796656755385,
+      "tag": "0014_job_research",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm/supabase";
 import { STATUSES } from "@/lib/applications/status";
 import type { CvAnalysis } from "@/lib/insights/cv-analysis";
+import type { ResearchResult, ResearchSource } from "@/lib/research/schema";
 
 export const seniorityEnum = pgEnum("seniority", ["estagio", "junior"]);
 
@@ -234,6 +235,46 @@ export const applications = pgTable(
 );
 
 export type Application = typeof applications.$inferSelect;
+
+// Pesquisa da vaga e dica de projeto (§12.3). Uma por usuário e vaga:
+// refazer a pesquisa substitui a anterior (upsert no UNIQUE abaixo, RN-P6).
+// É privada (RN-P5): a policy só deixa o dono ler; a escrita é só pelo servidor.
+export const researchModeEnum = pgEnum("research_mode", ["web", "colado"]);
+
+export const jobResearch = pgTable(
+  "job_research",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => authUsers.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    mode: researchModeEnum("mode").notNull(),
+    result: jsonb("result").$type<ResearchResult>().notNull(),
+    // Fontes da busca web (título + URL). Vazio no modo "colado".
+    sources: jsonb("sources").$type<ResearchSource[]>().notNull().default(sql`'[]'::jsonb`),
+    model: text("model").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    unique("job_research_user_id_job_id_unique").on(table.userId, table.jobId),
+    pgPolicy("job_research: dono lê", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = ${authUid}`,
+    }),
+  ],
+);
+
+export type JobResearch = typeof jobResearch.$inferSelect;
 
 // Log das chamadas de IA feitas sob demanda (hoje: geração de carta).
 // Serve para o limite diário: contamos quantas linhas o usuário tem nas últimas 24 h.
