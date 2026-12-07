@@ -106,6 +106,13 @@
       "when": 1796656755385,
       "tag": "0014_job_research",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796658326671,
+      "tag": "0015_applications_tailored_cv",
+      "breakpoints": true
     }
   ]
 }
