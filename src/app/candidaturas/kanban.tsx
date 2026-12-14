@@ -101,7 +101,9 @@ export function Kanban({
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
         {title}
-        {closed.length > 0 && <ClosedDialog closed={closed} onReopen={(jobId) => move(jobId, "salva")} />}
+        {/* Sempre na tela, mesmo com 0: se sumisse ao reabrir a última, o diálogo fecharia
+            sozinho e o foco do teclado cairia no <body>. */}
+        <ClosedDialog closed={closed} onReopen={(jobId) => move(jobId, "salva")} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -173,7 +175,9 @@ export function Kanban({
                     ) : (
                       <span>Sem nota</span>
                     )}
-                    {item.appliedAt && (
+                    {/* A data fica mesmo se o card voltar para "Salva" (nextAppliedAt), mas ali
+                        pareceria a data em que foi salva: só aparece fora de "Salva". */}
+                    {item.appliedAt && item.status !== "salva" && (
                       <span className="tabular-nums">
                         <span className="sr-only">Aplicada em </span>
                         {formatShortDate(item.appliedAt)}
@@ -227,6 +231,9 @@ function ClosedDialog({
             Não aparecem em /vagas nem nas colunas. Reabrir volta para &quot;Salva&quot;.
           </DialogDescription>
         </DialogHeader>
+        {closed.length === 0 && (
+          <p className="py-2 text-muted-foreground">Nenhuma vaga fechada.</p>
+        )}
         <ul aria-label="Fechadas" className="flex max-h-[60vh] flex-col divide-y overflow-y-auto">
           {closed.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-3 py-2">
