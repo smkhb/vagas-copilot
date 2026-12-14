@@ -619,3 +619,4 @@ Os testes de RN-A1 a RN-A4 dependem do banco ou do `after()` e ficam no PR separ
 #### Tradeoffs aceitos
 - **Uma chamada do Sonnet por vaga adicionada ou salva**, mesmo que eu nunca abra o detalhe. Em troca, a pesquisa já está pronta quando abro. O limite de 20/dia segura o custo.
 - **Sem aviso na tela se a automática falhar.** O botão "Gerar a partir da vaga" aparece e resolve.
+- **A pesquisa leva ~30–60 s depois da adição.** Se eu abrir a vaga na hora, ainda vejo o botão "Gerar a partir da vaga"; clicar nele enquanto a automática roda gasta 2 do limite `pesquisa_auto`. O resultado continua certo: o botão faz upsert e o insert da automática não faz nada.

@@ -14,6 +14,8 @@
 - **Backoff exponencial com full jitter**: a cada falha o teto da espera dobra (1 s, 2 s, 4 s…) e a espera é sorteada entre 0 e o teto. Dobrar dá tempo para a API se recuperar; sortear evita que vários clientes repitam no mesmo instante. (§12.5)
 - **Quais erros repetir**: 429, 408 e 5xx temporários podem dar certo na próxima tentativa; 400/401/403/404 não mudam. Repetir só é seguro porque é GET (idempotente): um POST repetido poderia gravar duas vezes. (§12.5)
 - **Header `Retry-After`**: o servidor diz quanto esperar, em segundos ou como data HTTP. Se pedir mais do que podemos esperar, é melhor falhar na hora do que estourar o tempo da função. (§12.5)
+- **`after()` do Next**: agenda um trabalho para depois que a resposta já foi enviada. O usuário não espera, mas ninguém vê o erro: por isso a função nunca lança e só registra no log. Ela vive só até o limite de tempo da função na Vercel. (§12.6)
+- **`ON CONFLICT DO NOTHING` x `DO UPDATE`**: os dois usam o UNIQUE para serem atômicos; um ignora o insert se já existe linha (a automática não apaga uma pesquisa melhor), o outro substitui (o clique do usuário sempre vence). (§12.6)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
