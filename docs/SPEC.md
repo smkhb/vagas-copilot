@@ -420,7 +420,7 @@ Os testes de RN-P5, RN-P6 e RN-P7 dependem do banco e ficam no mesmo PR separado
 #### Fora do escopo
 - Abrir ou fazer scraping de qualquer URL, incluindo as fontes da busca.
 - Compartilhar a pesquisa da empresa entre usuários.
-- Pesquisa automática em lote: só roda quando eu clico.
+- Pesquisa automática em lote para todas as vagas da ingestão. A partir da §12.6, a pesquisa é gerada automaticamente só para as vagas que entram no meu fluxo (adicionadas ou salvas), usando apenas a descrição da vaga.
 
 #### Tradeoffs aceitos
 - **Pesquisa por usuário, não por empresa.** Se duas pessoas pesquisam a mesma vaga, a busca é paga duas vezes. Em troca, um texto colado nunca vaza para outro usuário e não é preciso normalizar nomes de empresa.
@@ -549,3 +549,73 @@ O RN-R6 (deadline na rota e ingestão abaixo de 300 s) é conferido à mão pelo
 
 #### Tradeoffs aceitos
 - **O `deadline` só evita dormir, não impede novas requisições.** Depois dele, cada empresa do Greenhouse ainda faz 1 tentativa (até 20 s). No pior caso, com a API toda fora do ar e travando até o timeout, a ingestão ainda passa dos 300 s, como já acontece hoje. Com as APIs respondendo, fica nos ~20–40 s de hoje.
+
+### 12.6 Pesquisa automática a partir da descrição da vaga
+
+**Status:** em andamento (issue #17).
+
+**Problema:** o card "Pesquisa da vaga" (§12.3) só é preenchido quando eu clico em "Pesquisar na web" ou colo dados da empresa. Na maioria das vagas, a descrição já diz o suficiente para resumir a empresa, a vaga e sugerir um projeto, mas eu preciso lembrar de clicar, e a busca web é cara (≈ US$0,10–0,20, limite de 3/dia).
+
+**Mudança:** um terceiro modo, `vaga`, que usa só a descrição da vaga (sem busca e sem texto colado). Ele roda:
+1. **Automaticamente**, quando a vaga entra no meu fluxo (a candidatura é criada): adicionar por link do Greenhouse, adicionar por texto colado, adicionar um link de vaga que já existe no banco e clicar em "Salvar" numa vaga da ingestão.
+2. **No botão "Gerar a partir da vaga"**, mostrado quando a vaga ainda não tem pesquisa.
+
+A pesquisa automática roda depois da resposta (`after()` do Next), para não atrasar a adição. Os botões "Pesquisar na web" e "Colar dados da empresa" continuam iguais, para aprofundar ou corrigir.
+
+**Funções novas:**
+- `shouldAutoResearch(...)`: pura, em `src/lib/research/auto-rules.ts`.
+- `autoResearchIfMissing(profile, jobId)`: servidor, em `src/lib/research/auto.ts`. Nunca lança erro.
+
+#### Regras
+
+| Regra | Descrição |
+|---|---|
+| RN-A1 | A pesquisa automática só é gerada nos quatro gatilhos acima. Nunca para todas as vagas da ingestão. |
+| RN-A2 | A pesquisa automática nunca sobrescreve uma pesquisa existente: só insere se não existir (`ON CONFLICT DO NOTHING`). |
+| RN-A3 | "Pesquisar na web" e "Colar dados" continuam substituindo qualquer pesquisa, inclusive a automática (RN-P6). O botão "Gerar a partir da vaga" também faz upsert. |
+| RN-A4 | A pesquisa automática roda depois da resposta. Se falhar, só registra o erro no log: a vaga e a candidatura continuam salvas e nada aparece de erro na tela. |
+| RN-A5 | Não gera (e não chama a IA) quando: o perfil é demo, a descrição tem menos de 200 caracteres, o limite diário foi atingido ou já existe pesquisa. Nesses casos, pula sem erro. O botão manual mostra a mensagem do motivo. |
+| RN-A6 | Limite diário próprio, contado e registrado antes da chamada de IA: kind `pesquisa_auto` em `ai_requests`, `MAX_AUTO_RESEARCH_PER_DAY` (padrão 20). Vale para o automático e para o botão. |
+| RN-A7 | No modo `vaga`, a IA usa só a descrição da vaga e o perfil. Se a descrição não diz o que a empresa faz, responde "não encontrado" (regra do system prompt da §12.3). A descrição continua dentro da tag de conteúdo (guard de prompt injection). |
+| RN-A8 | Na tela, a pesquisa `vaga` mostra "Gerado a partir da descrição da vaga" e a dica "Quer mais detalhes? Pesquise na web ou cole dados da empresa." Sem pesquisa, o card mostra também o botão "Gerar a partir da vaga", sem aviso de custo. |
+
+#### Testes de aceitação
+
+| Teste | Dado | Quando | Então |
+|---|---|---|---|
+| `RN-A5: demo profile skips auto research` | perfil demo, resto válido | chamo `shouldAutoResearch` | `false` |
+| `RN-A5: short description skips auto research` | descrição com 199 caracteres | chamo `shouldAutoResearch` | `false`; com 200, `true` |
+| `RN-A5: existing research skips auto research` | já existe pesquisa (qualquer modo) | chamo `shouldAutoResearch` | `false` |
+| `RN-A6: daily auto limit skips auto research` | já usei 20 de 20 hoje | chamo `shouldAutoResearch` | `false`; com 19 de 20, `true` |
+| `RN-A5: normal case runs auto research` | perfil comum, descrição longa, sem pesquisa, abaixo do limite | chamo `shouldAutoResearch` | `true` |
+| `RN-A7: job-only prompt uses only the job description` | `{ mode: "vaga" }` | monto o prompt | contém a descrição e "Fonte: apenas a descrição da vaga"; não contém "pesquisa na web" nem "texto colado" |
+| `RN-A7: system prompt keeps "não encontrado" and the content guard` | — | leio `RESEARCH_SYSTEM_PROMPT` | contém "não encontrado" e a regra de tratar o conteúdo como dado |
+| `RN-A6: auto limit reads from env` | `"5"`, ausente, `"abc"` | chamo `getMaxAutoResearchPerDay` | 5, 20, 20 |
+| `RN-A1: adding a job generates research` | — | adiciono uma vaga por link ou texto | ao abrir `/vagas/[id]`, a pesquisa `vaga` está lá |
+| `RN-A1: saving an ingested job generates research` | vaga da ingestão sem pesquisa | clico em "Salvar" | a pesquisa `vaga` aparece |
+| `RN-A2: auto research keeps an existing web research` | pesquisa `web` salva | adiciono o link da mesma vaga de novo | a pesquisa continua `web` |
+| `RN-A3: web research replaces the auto one` | pesquisa `vaga` salva | pesquiso na web | existe uma só linha, com `mode = 'web'` |
+| `RN-A4: AI failure does not block adding the job` | IA falhando | adiciono uma vaga | a vaga e a candidatura estão salvas e o erro está no log |
+
+Os testes de RN-A1 a RN-A4 dependem do banco ou do `after()` e ficam no PR separado de testes de banco (PGlite). Até lá, são conferidos à mão.
+
+#### O que muda no código
+
+| Parte | Mudança |
+|---|---|
+| Banco | Migration `ALTER TYPE research_mode ADD VALUE 'vaga'` (sozinha: o valor novo não pode ser usado na mesma transação, como na `0012`). |
+| IA | `prompts.ts`: `CompanyData` ganha `{ mode: "vaga" }` e a frase de origem. Mesmo modelo (`RESEARCH_MODEL`). |
+| Limites | Kind `pesquisa_auto` e `getMaxAutoResearchPerDay` em `limits.ts`. |
+| Gatilhos | `after(() => autoResearchIfMissing(...))` em `addJobFromUrl`, `saveManualJob`, `openExisting` e `saveJob`. |
+| `/vagas/[id]` | Action `researchFromJob(jobId)`; rótulo, dica e botão novos em `research-panel.tsx`. |
+| `.env.example` | `MAX_AUTO_RESEARCH_PER_DAY=20`. |
+
+#### Fora do escopo
+- Gerar pesquisa para todas as vagas da ingestão.
+- Juntar as fontes (descrição + web + colado) numa pesquisa só: cada modo continua substituindo o anterior.
+- Compartilhar pesquisas entre usuários.
+- Gerar a pesquisa ao mudar o status de uma vaga ainda não salva (`updateStatus`).
+
+#### Tradeoffs aceitos
+- **Uma chamada do Sonnet por vaga adicionada ou salva**, mesmo que eu nunca abra o detalhe. Em troca, a pesquisa já está pronta quando abro. O limite de 20/dia segura o custo.
+- **Sem aviso na tela se a automática falhar.** O botão "Gerar a partir da vaga" aparece e resolve.
