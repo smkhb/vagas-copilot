@@ -31,6 +31,10 @@ describe("listApplicationsInput", () => {
     expect(listApplicationsInput.parse({ status: "entrevista" })).toEqual({ status: "entrevista" });
   });
 
+  it('RN-F3: MCP accepts status "fechada"', () => {
+    expect(listApplicationsInput.parse({ status: "fechada" })).toEqual({ status: "fechada" });
+  });
+
   it("recusa status inexistente", () => {
     expect(listApplicationsInput.safeParse({ status: "contratado" }).success).toBe(false);
   });

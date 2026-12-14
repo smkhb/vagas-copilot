@@ -1,7 +1,7 @@
 import "server-only";
 import { McpServer } from "@modelcontextprotocol/server";
 import { getMyApplications } from "@/lib/applications/queries";
-import { STATUS_LABEL } from "@/lib/applications/status";
+import { STATUS_LABEL, filterByStatus } from "@/lib/applications/status";
 import { areasForRoles, computeSkillGaps } from "@/lib/insights/gaps";
 import { getMarketJobs } from "@/lib/insights/queries";
 import { getRankedJobs } from "@/lib/matching/queries";
@@ -63,13 +63,14 @@ export function createMcpServer(userId: string): McpServer {
     {
       title: "Listar candidaturas",
       description:
-        "Lista as candidaturas do usuário (kanban): salva, aplicada, entrevista, oferta ou rejeitada.",
+        "Lista as candidaturas do usuário (kanban): salva, aplicada, entrevista, oferta ou rejeitada. " +
+        "As fechadas (arquivadas) só aparecem com status \"fechada\".",
       inputSchema: listApplicationsInput,
       annotations: { readOnlyHint: true },
     },
     async ({ status }) => {
       const rows = await getMyApplications(userId);
-      const filtered = status ? rows.filter((app) => app.status === status) : rows;
+      const filtered = filterByStatus(rows, status);
       return jsonResult({
         total: filtered.length,
         candidaturas: filtered.map((app) => ({
