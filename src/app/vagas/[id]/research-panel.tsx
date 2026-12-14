@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PASTED_MAX_CHARS, PASTED_MIN_CHARS } from "@/lib/research/schema";
 import {
+  researchFromJob,
   researchWithPastedText,
   researchWithWeb,
   type ResearchActionResult,
@@ -30,7 +31,7 @@ type Props = {
   canGenerate: boolean; // false no modo demo: a IA fica desativada
 };
 
-// Card "Pesquisa da vaga" (§12.3): dois jeitos de pesquisar e o resultado.
+// Card "Pesquisa da vaga" (§12.3 e §12.6): três jeitos de pesquisar e o resultado.
 export function ResearchPanel(props: Props) {
   const { jobId } = props;
   const [research, setResearch] = useState(props.research);
@@ -52,6 +53,11 @@ export function ResearchPanel(props: Props) {
     startRunning(async () => handle(await researchWithWeb(jobId), "Pesquisa na web concluída!"));
   }
 
+  // §12.6, RN-A8: mesmo modo da pesquisa automática, sem aviso de custo.
+  function runFromJob() {
+    startRunning(async () => handle(await researchFromJob(jobId), "Pesquisa gerada a partir da vaga!"));
+  }
+
   function runPasted(event: React.FormEvent) {
     event.preventDefault();
     startRunning(async () =>
@@ -67,6 +73,12 @@ export function ResearchPanel(props: Props) {
         <CardTitle>Pesquisa da vaga</CardTitle>
         {props.canGenerate && (
           <div className="flex flex-wrap gap-2">
+            {/* Só sem pesquisa: vagas antigas, limite atingido ou falha da automática. */}
+            {!research && (
+              <Button variant="secondary" disabled={isRunning} onClick={runFromJob}>
+                Gerar a partir da vaga
+              </Button>
+            )}
             {/* RN-P8: a busca web é paga, então pede confirmação antes. */}
             <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
               <DialogTrigger render={<Button disabled={isRunning} />}>
@@ -144,6 +156,12 @@ export function ResearchPanel(props: Props) {
   );
 }
 
+const MODE_LABELS: Record<ResearchView["mode"], string> = {
+  web: "Pesquisado na web",
+  colado: "A partir do texto colado",
+  vaga: "Gerado a partir da descrição da vaga",
+};
+
 function ResearchResultView({ research }: { research: ResearchView }) {
   const { empresa, vaga, dica_projeto: dica } = research.result;
   const date = new Date(research.updatedAt).toLocaleDateString("pt-BR");
@@ -151,8 +169,13 @@ function ResearchResultView({ research }: { research: ResearchView }) {
   return (
     <>
       <p className="text-xs text-muted-foreground">
-        {research.mode === "web" ? "Pesquisado na web" : "A partir do texto colado"} em {date}
+        {MODE_LABELS[research.mode]} em {date}
       </p>
+      {research.mode === "vaga" && (
+        <p className="text-xs text-muted-foreground">
+          Quer mais detalhes? Pesquise na web ou cole dados da empresa.
+        </p>
+      )}
 
       <section className="flex flex-col gap-1">
         <h3 className="font-medium">A empresa</h3>

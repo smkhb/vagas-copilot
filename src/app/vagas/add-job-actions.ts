@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { isOutsideBrazil } from "@/config/companies";
 import { countAiRequestsLastDay, logAiRequest, type AiRequestKind } from "@/lib/ai/usage";
@@ -22,6 +23,7 @@ import { getMaxManualAddsPerDay, isOverDailyLimit } from "@/lib/jobs/limits";
 import { parseJobUrl } from "@/lib/jobs/parse-url";
 import { scoreAndSaveMatch } from "@/lib/matching/run";
 import { getMyProfile } from "@/lib/profile/queries";
+import { autoResearchIfMissing } from "@/lib/research/auto";
 import { fetchGreenhouseJob } from "@/lib/sources/greenhouse";
 import type { NormalizedJob } from "@/lib/sources/types";
 
@@ -91,6 +93,12 @@ async function scoreRightAway(profile: Profile, job: Job): Promise<boolean> {
   }
 }
 
+// §12.6: a vaga entrou no meu fluxo. A pesquisa a partir da descrição roda
+// depois da resposta (after), para não atrasar a adição (RN-A4).
+function researchLater(profile: Profile, jobId: string) {
+  after(() => autoResearchIfMissing(profile, jobId));
+}
+
 function refresh(jobId: string) {
   revalidatePath("/vagas");
   revalidatePath("/candidaturas");
@@ -107,6 +115,7 @@ async function openExisting(profile: Profile, job: Job): Promise<AddJobResult> {
     .set({ addedBy: profile.id })
     .where(and(eq(jobs.id, job.id), isNull(jobs.addedBy)));
   await ensureApplication(profile.id, job.id);
+  researchLater(profile, job.id);
 
   const [match] = await db
     .select({ id: jobMatches.id })
@@ -166,6 +175,7 @@ export async function addJobFromUrl(rawUrl: string): Promise<AddJobResult> {
   const job = await insertJobWithApplication(profile.id, fetched);
   await logAiRequest(profile.id, "manual_add");
   const scored = await scoreRightAway(profile, job);
+  researchLater(profile, job.id);
 
   refresh(job.id);
   return { ok: true, kind: "saved", jobId: job.id, existing: false, scored };
@@ -246,6 +256,7 @@ export async function saveManualJob(input: {
   });
   await logAiRequest(profile.id, "manual_add");
   const scored = await scoreRightAway(profile, job);
+  researchLater(profile, job.id);
 
   refresh(job.id);
   return { ok: true, kind: "saved", jobId: job.id, existing: false, scored };

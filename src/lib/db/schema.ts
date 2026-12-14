@@ -244,7 +244,8 @@ export type Application = typeof applications.$inferSelect;
 // Pesquisa da vaga e dica de projeto (§12.3). Uma por usuário e vaga:
 // refazer a pesquisa substitui a anterior (upsert no UNIQUE abaixo, RN-P6).
 // É privada (RN-P5): a policy só deixa o dono ler; a escrita é só pelo servidor.
-export const researchModeEnum = pgEnum("research_mode", ["web", "colado"]);
+// "vaga" (§12.6): gerada só a partir da descrição da vaga, sem dados externos.
+export const researchModeEnum = pgEnum("research_mode", ["web", "colado", "vaga"]);
 
 export const jobResearch = pgTable(
   "job_research",
@@ -258,7 +259,7 @@ export const jobResearch = pgTable(
       .references(() => jobs.id, { onDelete: "cascade" }),
     mode: researchModeEnum("mode").notNull(),
     result: jsonb("result").$type<ResearchResult>().notNull(),
-    // Fontes da busca web (título + URL). Vazio no modo "colado".
+    // Fontes da busca web (título + URL). Vazio nos modos "colado" e "vaga".
     sources: jsonb("sources").$type<ResearchSource[]>().notNull().default(sql`'[]'::jsonb`),
     model: text("model").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })

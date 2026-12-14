@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { countAiRequestsLastDay, logAiRequest } from "@/lib/ai/usage";
 import { generateCoverLetter, type CoverLetter } from "@/lib/applications/cover-letter";
@@ -13,6 +14,7 @@ import { DEMO_BLOCKED_ERROR } from "@/lib/demo/blocked";
 import { applications, jobMatches, jobs } from "@/lib/db/schema";
 import { visibleJobsCondition } from "@/lib/jobs/visibility";
 import { getMyProfile } from "@/lib/profile/queries";
+import { autoResearchIfMissing } from "@/lib/research/auto";
 
 // Todas as actions: 1) pegam o usuário da sessão, 2) validam a entrada com Zod,
 // 3) filtram por user_id em toda escrita. Nunca confiamos em ids vindos do navegador.
@@ -36,6 +38,12 @@ export async function saveJob(jobId: string): Promise<ActionResult> {
     return { ok: false, error: "Vaga não encontrada." };
   }
   await ensureApplication(user.id, id.data);
+
+  // §12.6: salvar coloca a vaga no meu fluxo. A pesquisa roda depois da resposta
+  // e pula sozinha (demo, descrição curta, limite, já pesquisada).
+  const profile = await getMyProfile();
+  if (profile) after(() => autoResearchIfMissing(profile, id.data));
+
   refresh(id.data);
   return { ok: true };
 }
