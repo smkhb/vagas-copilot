@@ -28,6 +28,8 @@
 - **Server component como prop de client component**: `JobWorkspace` é `"use client"` (guarda o status), mas recebe a pesquisa, a descrição e o card da nota já renderizados no servidor, como props `ReactNode`. O client decide só onde eles ficam; o código deles não vai para o navegador. (redesign, etapa 4)
 - **Levantar o estado (lifting state up)**: a carta e o CV (nas abas) e o status (na lateral) precisam do mesmo `status`. Ele sobe para o pai comum, que passa o valor e callbacks (`onApplicationCreated`) para os filhos. (redesign, etapa 4)
 - **Especificidade de CSS no Tailwind**: uma classe com variante de grupo (`group-data-horizontal/tabs:h-8`) ganha de uma simples (`h-auto`). O `!` no fim (`h-auto!`) vira `!important` e resolve sem editar o componente do shadcn. (redesign, etapa 4)
+- **Estado derivado**: os 4 números do resumo não são um `useState` próprio; são calculados a cada render a partir de `items` (`applicationStats(items)`). Uma fonte da verdade só: ao mover um card, colunas e números nunca ficam fora de sincronia. (redesign, etapa 5)
+- **`position: absolute` e o bloco de contenção**: um elemento absoluto se posiciona em relação ao ancestral posicionado (`relative`) mais próximo; sem nenhum, em relação à página. Os textos `sr-only` das colunas fora da tela alargavam a página no celular até o contêiner que rola ganhar `relative`. (redesign, etapa 5)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
@@ -36,3 +38,4 @@
 - 2026-12-14 (início, §12.5): defesa em profundidade: acertou (Drizzle conecta como dono e ignora o RLS). Idempotência da §12.2: errou, respondeu `content_hash`, mas quem evita a vaga duplicada é o UNIQUE `(source, external_id)` + busca antes de inserir; o `content_hash` só evita regravar uma vaga que não mudou na ingestão. Repetir na próxima sessão.
 - 2026-12-14 (início, redesign etapa 2): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta. Repetir no fim da sessão.
 - 2026-12-14 (início, redesign etapa 4): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta de novo. Repetir no fim da sessão.
+- 2026-12-14 (início, redesign etapa 5): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta pela quarta vez. Repetir no fim da sessão.
