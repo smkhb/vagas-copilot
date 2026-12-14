@@ -56,7 +56,7 @@ export function AppShell({
           HTML: abre e fecha sem JavaScript e já funciona com teclado. */}
       <header className="border-b border-sidebar-border bg-sidebar px-4 text-sidebar-foreground md:hidden">
         <details className="group">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-lg focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
             <Logo />
             <span className="inline-flex size-11 items-center justify-center rounded-lg hover:bg-sidebar-accent group-open:bg-sidebar-accent">
               <Menu aria-hidden className="size-5" />
