@@ -11,8 +11,12 @@
 - **Checar antes de gastar**: limite diário conferido antes da chamada paga e chamada registrada antes da IA (mesmo se falhar, custou). Ainda existe uma pequena janela de corrida entre contar e registrar; para um limite de custo pessoal, isso é aceitável. (§12.3)
 - **Código de servidor no navegador**: um componente `"use client"` que importa um arquivo leva junto tudo o que esse arquivo importa. Por isso as constantes de tamanho do CV ficam em `cv/limits.ts`, e não em `tailor.ts`, que importa o SDK da Anthropic. (§12.4)
 - **Injeção de dependência simples**: `fetchReadme(repo, getJson)` recebe a função de rede como parâmetro, e o teste passa uma resposta pronta. Assim dá para testar o decode e os erros 404/403 sem internet nem mock global. (§12.4)
+- **Backoff exponencial com full jitter**: a cada falha o teto da espera dobra (1 s, 2 s, 4 s…) e a espera é sorteada entre 0 e o teto. Dobrar dá tempo para a API se recuperar; sortear evita que vários clientes repitam no mesmo instante. (§12.5)
+- **Quais erros repetir**: 429, 408 e 5xx temporários podem dar certo na próxima tentativa; 400/401/403/404 não mudam. Repetir só é seguro porque é GET (idempotente): um POST repetido poderia gravar duas vezes. (§12.5)
+- **Header `Retry-After`**: o servidor diz quanto esperar, em segundos ou como data HTTP. Se pedir mais do que podemos esperar, é melhor falhar na hora do que estourar o tempo da função. (§12.5)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
 - 2026-12-07: perguntas de início de sessão (defesa em profundidade, idempotência da §12.2) ficaram sem resposta. Repetir no fim da sessão.
 - 2026-12-07 (§12.4): as mesmas duas perguntas ficaram sem resposta de novo. Fazer no fim desta sessão.
+- 2026-12-14 (início, §12.5): defesa em profundidade: acertou (Drizzle conecta como dono e ignora o RLS). Idempotência da §12.2: errou, respondeu `content_hash`, mas quem evita a vaga duplicada é o UNIQUE `(source, external_id)` + busca antes de inserir; o `content_hash` só evita regravar uma vaga que não mudou na ingestão. Repetir na próxima sessão.

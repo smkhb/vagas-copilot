@@ -13,6 +13,7 @@
   - Ainda não exercitado em produção: o link do Greenhouse (nenhuma vaga de Gupy/Greenhouse com `added_by`), por isso RN-M8 também não pôde ser vista.
 
 ## Em andamento
+- §12.5 Retry com backoff nas fontes (issue #15, branch `fix-5/retry-backoff`, 2026-12-14): `fetchJson` com backoff exponencial + full jitter, 429/408/425/5xx temporários repetíveis, `Retry-After` respeitado, `deadline` de 240 s na ingestão e try/catch por termo na Gupy. Testes RN-R1…R7 aprovados e passando. Falta: rodar a ingestão local e anotar o `durationMs`, abrir o PR e, depois do merge, atualizar a linha "Estado atual" do CLAUDE.md.
 - Preparar o repositório para divulgação open source (branch `docs/open-source`, 2026-12-07): LICENSE MIT, README em PT-BR e inglês com as features pós-MVP e o passo a passo para subir a própria instância, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, templates de issue/PR e cron usando a variável `APP_URL`. Falta: criar a variável `APP_URL` no GitHub **antes do merge**, abrir o PR e ativar o "Private vulnerability reporting".
 
 ## Próximo

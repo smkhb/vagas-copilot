@@ -50,10 +50,12 @@ export const README_GENERIC_ERROR =
   "Não consegui ler o README agora. Tente de novo ou apague o link para gerar só com a nota.";
 
 // `getJson` existe para o teste trocar a rede por uma resposta pronta.
+// O usuário está esperando: 1 retry e no máximo 2 s de espera (§12.5, RN-R6).
+// Um 429 com Retry-After maior que isso falha na hora e mostra a mensagem de limite.
 export async function fetchReadme(
   { owner, repo }: RepoRef,
   getJson: (url: string) => Promise<unknown> = (url) =>
-    fetchJson(url, { timeoutMs: 8_000, retries: 1, retryDelayMs: 1_000 }),
+    fetchJson(url, { timeoutMs: 8_000, retries: 1, baseDelayMs: 500, maxDelayMs: 2_000 }),
 ): Promise<ReadmeResult> {
   let data: unknown;
   try {

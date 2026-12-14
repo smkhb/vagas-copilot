@@ -14,6 +14,7 @@ describe("createGupySource", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("normaliza as vagas e descarta as mais antigas que o período pedido", async () => {
@@ -76,6 +77,23 @@ describe("createGupySource", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(new URL(fetchMock.mock.calls[1][0]).searchParams.get("offset")).toBe("100");
     expect(jobs).toHaveLength(101);
+  });
+
+  it("RN-R7: one failing term keeps the others", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ message: "not found" }, 404)) // 404 não é repetido
+      .mockResolvedValueOnce(jsonResponse(fixture));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const jobs = await createGupySource({ delayMs: 0 }).fetchJobs({
+      terms: ["termo-quebrado", "desenvolvedor"],
+      sinceDays: 30,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(jobs.map((j) => j.externalId)).toEqual(["1001", "1002"]);
   });
 
   it("falha com erro claro se a API mudar de formato", async () => {

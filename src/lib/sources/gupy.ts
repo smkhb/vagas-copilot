@@ -50,7 +50,8 @@ export function toNormalizedJob(job: GupyJob): NormalizedJob {
   };
 }
 
-export function createGupySource({ delayMs = 1_000 } = {}): JobSource {
+// `deadline` (timestamp em ms) vem da rota de ingestão: o retry não dorme além dele (§12.5).
+export function createGupySource({ delayMs = 1_000, deadline = Infinity } = {}): JobSource {
   return {
     name: "gupy",
     async fetchJobs({ terms, sinceDays }) {
@@ -64,8 +65,17 @@ export function createGupySource({ delayMs = 1_000 } = {}): JobSource {
             limit: String(PAGE_SIZE),
             offset: String(page * PAGE_SIZE),
           });
-          const json = await fetchJson(`${BASE_URL}?${params}`);
-          await sleep(delayMs); // no máximo 1 requisição por segundo
+          let json: unknown;
+          try {
+            json = await fetchJson(`${BASE_URL}?${params}`, { deadline });
+          } catch (error) {
+            // Um termo com problema não descarta as vagas dos outros (RN-R7).
+            // Erro de formato (Zod, abaixo) continua derrubando a fonte: é a API que mudou.
+            console.error(`[gupy] falha no termo "${term}":`, error);
+            break;
+          } finally {
+            await sleep(delayMs); // no máximo 1 requisição por segundo
+          }
 
           const { data } = gupyResponseSchema.parse(json);
           const recent = data

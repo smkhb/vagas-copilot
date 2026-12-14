@@ -95,9 +95,11 @@ export async function fetchGreenhouseJob(
   return toNormalizedJob(job, company);
 }
 
+// `deadline` (timestamp em ms) vem da rota de ingestão: o retry não dorme além dele (§12.5).
 export function createGreenhouseSource({
   companies = GREENHOUSE_COMPANIES,
   delayMs = 1_000,
+  deadline = Infinity,
 } = {}): JobSource {
   return {
     name: "greenhouse",
@@ -110,7 +112,7 @@ export function createGreenhouseSource({
           : sinceDays;
         const since = Date.now() - days * 24 * 60 * 60 * 1000;
         try {
-          const json = await fetchJson(boardUrl(company.token), { timeoutMs: 20_000 });
+          const json = await fetchJson(boardUrl(company.token), { timeoutMs: 20_000, deadline });
           const { jobs: raw } = greenhouseResponseSchema.parse(json);
           const relevant = raw
             .map((job) => toNormalizedJob(job, company))
