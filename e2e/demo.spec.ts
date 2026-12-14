@@ -11,6 +11,8 @@ test("recrutador entra no demo, vê vagas com nota e abre o detalhe", async ({ p
   // A prévia ao lado da lista mostra a vaga de maior nota.
   await page.getByRole("link", { name: "Ver detalhes" }).click();
   await expect(page).toHaveURL(/\/vagas\/[0-9a-f-]{36}$/);
+  // O detalhe abre na aba "Pesquisa da vaga"; a carta fica na aba "Carta" ("Carta pronta" quando existe).
+  await page.getByRole("tab", { name: /^Carta/ }).click();
   await expect(page.getByText("Carta de apresentação", { exact: true })).toBeVisible();
   // A vaga de maior nota vem com uma carta pronta, gerada pelo seed.
   await expect(page.getByRole("textbox", { name: "Carta" })).not.toBeEmpty();

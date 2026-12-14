@@ -98,7 +98,7 @@ export function TailoredCvPanel(props: Props) {
                 {projectNote.length}/{MAX_PROJECT_NOTE_CHARS}
               </p>
             </div>
-            <Button
+            <Button size="lg"
               className="self-start"
               variant={cv ? "outline" : "default"}
               disabled={isGenerating}
@@ -116,7 +116,7 @@ export function TailoredCvPanel(props: Props) {
         {inventedSkills.length > 0 && (
           <p
             role="alert"
-            className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+            className="rounded-lg border border-score-mid/50 bg-score-mid-bg p-3 text-sm text-score-mid"
           >
             Confira: {inventedSkills.join(", ")}{" "}
             {inventedSkills.length === 1 ? "não aparece" : "não aparecem"} no seu CV nem no
@@ -136,11 +136,11 @@ export function TailoredCvPanel(props: Props) {
               className="min-h-96 font-mono text-xs"
             />
             <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={copy}>
+              <Button size="lg" variant="secondary" onClick={copy}>
                 Copiar
               </Button>
               {props.canGenerate && (
-                <Button variant="outline" disabled={isSaving} onClick={save}>
+                <Button size="lg" variant="outline" disabled={isSaving} onClick={save}>
                   Salvar edição
                 </Button>
               )}
