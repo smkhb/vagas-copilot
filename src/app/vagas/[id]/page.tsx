@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getJobDetail } from "@/lib/applications/queries";
@@ -17,14 +17,15 @@ export const metadata: Metadata = { title: "Detalhe da vaga" };
 
 export default function VagaPage(props: PageProps<"/vagas/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav current="/vagas" />
-      <Suspense
-        fallback={<p className="text-muted-foreground">Carregando vaga…</p>}
-      >
-        <JobDetailView params={props.params} />
-      </Suspense>
-    </main>
+    <AppShell current="/vagas">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+        <Suspense
+          fallback={<p className="text-muted-foreground">Carregando vaga…</p>}
+        >
+          <JobDetailView params={props.params} />
+        </Suspense>
+      </div>
+    </AppShell>
   );
 }
 

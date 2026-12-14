@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { applications, jobMatches, jobs } from "@/lib/db/schema";
 import { visibleJobsCondition } from "@/lib/jobs/visibility";
@@ -64,4 +64,14 @@ export async function getSavedJobIds(userId: string): Promise<Set<string>> {
     .from(applications)
     .where(eq(applications.userId, userId));
   return new Set(rows.map((r) => r.jobId));
+}
+
+// Quantas candidaturas estão no quadro (sem as fechadas), para a barra lateral.
+// Só conta: não traz as linhas nem faz join, então é barata em toda página.
+export async function countMyApplications(userId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(applications)
+    .where(and(eq(applications.userId, userId), ne(applications.status, "fechada")));
+  return row?.total ?? 0;
 }

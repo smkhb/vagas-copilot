@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { buttonVariants } from "@/components/ui/button";
 import { getMyApplications } from "@/lib/applications/queries";
 import { requireUser } from "@/lib/auth";
@@ -11,23 +11,24 @@ export const metadata: Metadata = { title: "Candidaturas" };
 
 export default function CandidaturasPage() {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav current="/candidaturas" />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Candidaturas</h1>
-        <p className="text-muted-foreground">
-          Arraste os cards entre as colunas (ou use o seletor de status em cada
-          card).
-        </p>
+    <AppShell current="/candidaturas">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Candidaturas</h1>
+          <p className="text-muted-foreground">
+            Arraste os cards entre as colunas (ou use o seletor de status em cada
+            card).
+          </p>
+        </div>
+        <Suspense
+          fallback={
+            <p className="text-muted-foreground">Carregando candidaturas…</p>
+          }
+        >
+          <Board />
+        </Suspense>
       </div>
-      <Suspense
-        fallback={
-          <p className="text-muted-foreground">Carregando candidaturas…</p>
-        }
-      >
-        <Board />
-      </Suspense>
-    </main>
+    </AppShell>
   );
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSavedJobIds } from "@/lib/applications/queries";
@@ -23,24 +23,25 @@ export const metadata: Metadata = { title: "Vagas" };
 
 export default function VagasPage(props: PageProps<"/vagas">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav current="/vagas" />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Vagas para você
-        </h1>
-        <p className="text-muted-foreground">
-          Ordenadas pela nota de aderência ao seu perfil.
-        </p>
-      </div>
+    <AppShell current="/vagas">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Vagas para você
+          </h1>
+          <p className="text-muted-foreground">
+            Ordenadas pela nota de aderência ao seu perfil.
+          </p>
+        </div>
 
-      {/* Ler a URL e o banco é dinâmico: fica dentro de um Suspense. */}
-      <Suspense
-        fallback={<p className="text-muted-foreground">Carregando vagas…</p>}
-      >
-        <JobList searchParams={props.searchParams} />
-      </Suspense>
-    </main>
+        {/* Ler a URL e o banco é dinâmico: fica dentro de um Suspense. */}
+        <Suspense
+          fallback={<p className="text-muted-foreground">Carregando vagas…</p>}
+        >
+          <JobList searchParams={props.searchParams} />
+        </Suspense>
+      </div>
+    </AppShell>
   );
 }
 
