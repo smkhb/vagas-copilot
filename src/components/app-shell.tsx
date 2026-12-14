@@ -3,7 +3,6 @@ import { cache, Suspense } from "react";
 import {
   Briefcase,
   ChartColumn,
-  Check,
   Menu,
   SquareKanban,
   User,
@@ -15,13 +14,18 @@ import { countMatches } from "@/lib/matching/queries";
 import { getMyProfile } from "@/lib/profile/queries";
 import { cn } from "@/lib/utils";
 import { DemoBanner } from "./demo-banner";
+import { Logo } from "./logo";
 
 const LINKS = [
   { href: "/vagas", label: "Vagas", icon: Briefcase },
   { href: "/candidaturas", label: "Candidaturas", icon: SquareKanban },
   { href: "/mercado", label: "Mercado", icon: ChartColumn },
   { href: "/perfil", label: "Perfil", icon: User },
-] as const satisfies readonly { href: string; label: string; icon: LucideIcon }[];
+] as const satisfies readonly {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}[];
 
 type Section = (typeof LINKS)[number]["href"];
 type Counts = Partial<Record<Section, number>>;
@@ -89,18 +93,13 @@ export function AppShell({
   );
 }
 
-function Logo() {
-  return (
-    <span className="flex items-center gap-2.5 font-heading font-semibold">
-      <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Check aria-hidden className="size-4" />
-      </span>
-      Vagas Copilot
-    </span>
-  );
-}
-
-function NavLinks({ current, counts = {} }: { current: Section; counts?: Counts }) {
+function NavLinks({
+  current,
+  counts = {},
+}: {
+  current: Section;
+  counts?: Counts;
+}) {
   return (
     <nav aria-label="Principal">
       <ul className="flex flex-col gap-1">
