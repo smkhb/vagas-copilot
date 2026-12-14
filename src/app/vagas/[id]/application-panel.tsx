@@ -107,6 +107,17 @@ export function ApplicationPanel(props: Props) {
               Marquei como aplicada
             </Button>
           )}
+          {status === "fechada" && (
+            <p className="w-full text-sm text-muted-foreground">
+              Vaga fechada: não aparece em /vagas nem no kanban. Para reabrir, mude o status.
+            </p>
+          )}
+                    {/* §12.7: arquiva a vaga (sai de /vagas e do kanban). Reabrir = mudar o status. */}
+          {status !== "fechada" && (
+            <Button variant="ghost" disabled={isSaving} onClick={() => changeStatus("fechada")}>
+              Vaga fechada
+            </Button>
+          )}
         </CardContent>
       </Card>
 

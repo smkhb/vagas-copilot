@@ -15,6 +15,7 @@ import {
 import { getMyProfile } from "@/lib/profile/queries";
 import { AddJobDialog } from "./add-job-dialog";
 import { AddedByYouBadge } from "./added-by-you-badge";
+import { CloseJobButton } from "./close-job-button";
 import { SaveJobButton } from "./save-job-button";
 import { ScoreNowButton } from "./score-now-button";
 
@@ -237,6 +238,7 @@ function JobCard({
           )}
           <div className="flex flex-wrap gap-2">
             <SaveJobButton jobId={job.id} saved={saved} />
+            <CloseJobButton jobId={job.id} />
             <Link
               href={`/vagas/${job.id}`}
               className={buttonVariants({ size: "sm", variant: "outline" })}

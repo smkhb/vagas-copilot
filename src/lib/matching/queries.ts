@@ -1,7 +1,8 @@
 import "server-only";
-import { and, count, desc, eq, gte, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { ARCHIVED_STATUS } from "@/lib/applications/status";
 import { db } from "@/lib/db";
-import { jobMatches, jobs } from "@/lib/db/schema";
+import { applications, jobMatches, jobs } from "@/lib/db/schema";
 import type { JobFilters } from "./filters";
 import { recentJobCondition } from "./run";
 
@@ -25,6 +26,10 @@ export async function getRankedJobs(
   const recentOrMine = or(recentJobCondition, eq(jobs.addedBy, userId));
   const conditions: SQL[] = [eq(jobMatches.userId, userId)];
   if (recentOrMine) conditions.push(recentOrMine);
+  // Vaga que eu marquei como "fechada" sai da lista (§12.7, RN-F2).
+  // Sem candidatura (status null) continua aparecendo.
+  const notClosed = or(isNull(applications.status), ne(applications.status, ARCHIVED_STATUS));
+  if (notClosed) conditions.push(notClosed);
   if (options.sinceDays !== undefined) {
     conditions.push(
       gte(
@@ -59,6 +64,12 @@ export async function getRankedJobs(
     })
     .from(jobMatches)
     .innerJoin(jobs, eq(jobs.id, jobMatches.jobId))
+    // LEFT JOIN: traz a candidatura deste usuário, se existir. Não duplica linhas
+    // por causa do UNIQUE (user_id, job_id) em applications.
+    .leftJoin(
+      applications,
+      and(eq(applications.jobId, jobs.id), eq(applications.userId, userId)),
+    )
     .where(and(...conditions))
     .orderBy(desc(jobMatches.score), desc(jobs.publishedAt))
     .limit(options.limit ?? PAGE_LIMIT);
