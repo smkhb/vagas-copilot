@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionLabel } from "@/components/section-label";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { generateMcpToken, revokeMcpToken } from "./actions";
 
 // Fuso fixo para o servidor e o navegador formatarem a data igual (evita erro de hidratação).
@@ -53,28 +54,44 @@ export function McpTokenCard({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle>Acesso pelo Claude (MCP)</CardTitle>
-        {canGenerate && (
-          <div className="flex gap-2">
-            {hasToken && (
-              <Button variant="ghost" disabled={isPending} onClick={revoke}>
-                Revogar
-              </Button>
-            )}
-            <Button variant={hasToken ? "outline" : "default"} disabled={isPending} onClick={generate}>
-              {hasToken ? "Gerar novo token" : "Gerar token"}
-            </Button>
-          </div>
-        )}
+      <CardHeader>
+        <SectionLabel>Acesso pelo Claude (MCP)</SectionLabel>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm">
+      <CardContent className="flex flex-col gap-3">
         <p className="text-muted-foreground">
           Conecte o Claude ao app e pergunte em linguagem natural, por exemplo: &quot;quais vagas
           acima de 80 saíram hoje?&quot;.
         </p>
 
         {!canGenerate && <p className="text-muted-foreground">Desativado no modo demo.</p>}
+
+        {canGenerate && (
+          <div className="flex flex-wrap gap-2">
+            {/* Secundário de destaque: a ação primária do /perfil é a análise do CV. */}
+            <Button
+              variant="outline"
+              className={
+                hasToken
+                  ? "h-10 px-3.5 pointer-coarse:h-11"
+                  : "h-10 border-transparent bg-primary-soft px-3.5 text-primary-soft-foreground hover:bg-primary-soft/80 pointer-coarse:h-11 dark:border-transparent dark:bg-primary-soft dark:hover:bg-primary-soft/80"
+              }
+              disabled={isPending}
+              onClick={generate}
+            >
+              {hasToken ? "Gerar novo token" : "Gerar token"}
+            </Button>
+            {hasToken && (
+              <Button
+                variant="ghost"
+                className="h-10 px-3.5 pointer-coarse:h-11"
+                disabled={isPending}
+                onClick={revoke}
+              >
+                Revogar
+              </Button>
+            )}
+          </div>
+        )}
 
         {command ? (
           <>
@@ -86,7 +103,7 @@ export function McpTokenCard({
             </pre>
             <Button
               variant="outline"
-              className="self-start"
+              className="h-10 self-start px-3.5 pointer-coarse:h-11"
               onClick={() => navigator.clipboard.writeText(command).then(() => toast.success("Copiado!"))}
             >
               Copiar comando
