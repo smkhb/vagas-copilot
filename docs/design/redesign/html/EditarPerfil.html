@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Editar perfil</title>
+<link rel="stylesheet" href="./vendor/google-fonts/fonts.css">
+<script src="./vendor/open-from-disk.js" data-key="fc7c81b6-ccb8-423f-9ae9-c62569531c96" data-page="EditarPerfil.dc.html" onerror="if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',function(){document.body.textContent='This page needs the files beside it. Extract the whole .zip file first, then open the page from the extracted folder.'})"></script>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0C0F}
+a{color:#A9B6FF;text-decoration:none}a:hover{color:#C9D2FF}
+button,input,select{font-family:inherit}
+input,select{height:42px;padding:0 12px;border-radius:8px;border:1px solid #2A313A;background:#0E1115;color:#E7EAEE;font-size:14px;box-sizing:border-box;width:100%}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #0A0C0F; color: #E7EAEE; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column">
+<div style="max-width: 1120px; width: 100%; margin: 0 auto; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<a href="Perfil.dc.html" style="font-size: 13px; color: #A0A8B3">← Perfil</a>
+<header>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600">Editar perfil</h1>
+<p style="margin: 6px 0 0; color: #A0A8B3">Usamos esses dados para encontrar e dar nota às vagas.</p>
+</header>
+
+<form style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section style="flex: 1 1 420px; min-width: 0; background: #13171C; border: 1px solid #1F242B; border-radius: 14px; padding: 22px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<h2 style="grid-column: 1 / -1; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #A0A8B3">Sobre você</h2>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-weight: 500">Nome completo<input value="Samuel"></label>
+<label style="grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; font-weight: 500">Título <span style="font-weight: 400; font-size: 12px; color: #A0A8B3; margin-top: -4px">opcional</span><input value="Desenvolvedor Backend / Fullstack"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Senioridade<select><option>Júnior</option><option>Estágio</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Modelo de trabalho<select><option>Híbrido</option><option>Remoto</option><option>Presencial</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Cargos que você busca<input value="Backend, Fullstack"><span style="font-weight: 400; font-size: 12px; color: #A0A8B3">Separe por vírgula</span></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Cidades <input value="Florianópolis"><span style="font-weight: 400; font-size: 12px; color: #A0A8B3">Opcional, separe por vírgula</span></label>
+</section>
+
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #13171C; border: 1px solid #1F242B; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #A0A8B3">Suas skills</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{skills}}" as="s" hint-placeholder-count="17"><span style="padding: 4px 6px 4px 10px; border-radius: 99px; background: #1A1F26; border: 1px solid #242A32; font-size: 12px; display: inline-flex; align-items: center; gap: 4px">{{s.name}}<button type="button" aria-label="Remover {{s.name}}" style="width: 18px; height: 18px; border: 0; background: transparent; color: #A0A8B3; font-size: 12px; padding: 0">✕</button></span></sc-for>
+</div>
+<div style="display: flex; gap: 8px"><input aria-label="Nova skill" placeholder="Adicionar skill" style="flex: 1"><button type="button" style="height: 42px; padding: 0 14px; border-radius: 8px; border: 1px solid #2A313A; background: transparent; color: #E7EAEE; font-size: 13px; flex: none">Adicionar</button></div>
+</section>
+<section style="background: #13171C; border: 1px solid #1F242B; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #A0A8B3">CV em PDF</h2>
+<label style="display: flex; align-items: center; gap: 14px; padding: 18px; border: 1px dashed #2F3640; border-radius: 12px; background: #0E1115; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8EA2FF" stroke-width="2" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"></path><path d="M14 3v5h5M12 17v-6M9 14l3-3 3 3"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Seu CV atual já está salvo</span><span style="font-size: 12px; color: #A0A8B3">Arraste outro PDF ou clique para trocar (máx. 4 MB)</span></span>
+<input type="file" accept="application/pdf" style="position: absolute; width: 1px; height: 1px; opacity: 0">
+</label>
+</section>
+</div>
+</form>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; background: #13171C; border: 1px solid #1F242B; border-radius: 12px">
+<span style="font-size: 13px; color: #F0C47A">Ao salvar, as notas das vagas são recalculadas com o novo perfil.</span>
+<div style="display: flex; gap: 8px"><a href="Perfil.dc.html" style="height: 42px; padding: 0 16px; border-radius: 8px; color: #A0A8B3; display: flex; align-items: center">Cancelar</a><button style="height: 42px; padding: 0 20px; border-radius: 8px; border: 0; background: #8EA2FF; color: #0A0C0F; font-weight: 600; font-size: 14px">Salvar perfil</button></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Next.js','JavaScript','TypeScript','React','HTML','CSS','Tailwind','Node.js','NestJS','REST','PostgreSQL','Docker','Git','CI/CD','Testes automatizados','SQL','AWS'];
+    return { skills: names.map((name) => ({ name })) };
+  }
+}
+</script>
+</body>
+</html>
