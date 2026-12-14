@@ -25,7 +25,7 @@ export function SkillChipList({
       {skills.map((skill) => (
         <li
           key={skill}
-          className="flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm"
+          className="flex items-center gap-1 rounded-full bg-muted py-1 pr-1.5 pl-2.5 text-xs font-medium"
         >
           {skill}
           {onRemove && (
@@ -34,7 +34,7 @@ export function SkillChipList({
               aria-label={`Remover ${skill}`}
               disabled={disabled}
               onClick={() => onRemove(skill)}
-              className="text-muted-foreground hover:text-foreground"
+              className="-my-1 flex items-center justify-center rounded-full p-1 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none pointer-coarse:size-11 pointer-coarse:-my-3.5"
             >
               <X className="size-3.5" />
             </button>
@@ -67,6 +67,7 @@ export function AddSkillInput({
     <div className="flex gap-2">
       <Input
         aria-label="Nova skill"
+        className="h-10 pointer-coarse:h-11"
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
@@ -79,7 +80,7 @@ export function AddSkillInput({
         placeholder="Adicionar skill"
         maxLength={50}
       />
-      <Button type="button" variant="outline" disabled={disabled || !value.trim()} onClick={add}>
+      <Button type="button" variant="outline" className="h-10 px-3.5 pointer-coarse:h-11" disabled={disabled || !value.trim()} onClick={add}>
         Adicionar
       </Button>
     </div>

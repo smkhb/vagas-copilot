@@ -31,3 +31,23 @@ export function parseJobFilters(searchParams: SearchParams): JobFilters {
     min: first("min"),
   });
 }
+
+// Vaga escolhida na lista (?v=<id>), para a prévia ao lado. Só aceita um UUID:
+// qualquer outra coisa vira "nenhuma", e a página mostra a primeira da lista.
+export function parseSelectedJobId(searchParams: SearchParams): string | undefined {
+  const value = searchParams.v;
+  const single = Array.isArray(value) ? value[0] : value;
+  const parsed = z.uuid().safeParse(single);
+  return parsed.success ? parsed.data : undefined;
+}
+
+// Link de um card da lista: mantém os filtros atuais e troca só a vaga escolhida.
+export function jobListHref(filters: JobFilters, jobId: string): string {
+  const params = new URLSearchParams();
+  if (filters.origem) params.set("origem", filters.origem);
+  if (filters.modelo) params.set("modelo", filters.modelo);
+  if (filters.fonte) params.set("fonte", filters.fonte);
+  if (filters.min !== undefined) params.set("min", String(filters.min));
+  params.set("v", jobId);
+  return `/vagas?${params.toString()}`;
+}

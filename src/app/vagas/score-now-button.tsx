@@ -1,5 +1,6 @@
 "use client";
 
+import { RefreshCw } from "lucide-react";
 import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,8 +17,9 @@ export function ScoreNowButton({ variant = "outline" }: { variant?: "default" | 
 
   return (
     <form action={formAction}>
-      <Button type="submit" variant={variant} disabled={pending}>
-        {pending ? "Calculando… (pode levar 1–2 min)" : "Calcular notas agora"}
+      <Button type="submit" size="lg" variant={variant} disabled={pending}>
+        <RefreshCw aria-hidden />
+        {pending ? "Calculando… (pode levar 1–2 min)" : "Calcular notas"}
       </Button>
     </form>
   );

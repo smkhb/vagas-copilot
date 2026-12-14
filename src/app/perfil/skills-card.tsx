@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SectionLabel } from "@/components/section-label";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { AddSkillInput, SkillChipList } from "@/components/skill-chips";
 import { ALL_SKILLS_IN_PROFILE } from "@/lib/skills/suggest";
 import {
@@ -54,8 +55,12 @@ export function SkillsCard({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Skills</CardTitle>
+      <CardHeader className="flex flex-row items-center justify-between">
+        <SectionLabel>Skills</SectionLabel>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {skills.length}
+          <span className="sr-only"> skills</span>
+        </span>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <SkillChipList
@@ -65,11 +70,11 @@ export function SkillsCard({
         />
 
         {canEdit && suggestions.length > 0 && (
-          <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
+          <fieldset className="flex flex-col gap-3 rounded-lg border border-dashed p-3">
             <legend className="px-1 text-sm font-medium">Encontradas no seu CV</legend>
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {suggestions.map((skill) => (
-                <label key={skill} className="flex items-center gap-1.5 text-sm">
+                <label key={skill} className="flex items-center gap-1.5 text-sm pointer-coarse:min-h-11">
                   <input
                     type="checkbox"
                     checked={!unchecked.includes(skill)}
@@ -82,7 +87,7 @@ export function SkillsCard({
             <p className="text-xs text-muted-foreground">
               As desmarcadas saem desta lista. Se você enviar o CV de novo, elas voltam desmarcadas.
             </p>
-            <Button type="button" size="sm" className="self-start" disabled={isPending} onClick={confirm}>
+            <Button type="button" className="h-10 self-start px-3.5 pointer-coarse:h-11" disabled={isPending} onClick={confirm}>
               Confirmar
             </Button>
           </fieldset>

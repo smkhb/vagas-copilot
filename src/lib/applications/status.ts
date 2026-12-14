@@ -58,6 +58,34 @@ export function groupByStatus<T extends { status: ApplicationStatus }>(
   return { columns, closed };
 }
 
+// Status que contam como "teve resposta" da empresa.
+const ANSWERED_STATUSES: ApplicationStatus[] = ["entrevista", "oferta", "rejeitada"];
+
+export type ApplicationStats = {
+  onBoard: number; // no quadro (sem as fechadas)
+  applied: number; // com applied_at
+  answered: number; // entrevista, oferta ou rejeitada
+  averageScore: number | null; // média arredondada; null se nenhuma tem nota
+};
+
+// Os 4 números do topo do kanban. As fechadas ficam fora de todos eles.
+// Roda no navegador, em cima do estado do kanban: ao mover um card, os números
+// mudam na hora, junto com as colunas.
+export function applicationStats(
+  items: { status: ApplicationStatus; score: number | null; appliedAt: Date | null }[],
+): ApplicationStats {
+  const board = items.filter((item) => item.status !== ARCHIVED_STATUS);
+  const scores = board.flatMap((item) => (item.score === null ? [] : [item.score]));
+  const sum = scores.reduce((total, score) => total + score, 0);
+
+  return {
+    onBoard: board.length,
+    applied: board.filter((item) => item.appliedAt !== null).length,
+    answered: board.filter((item) => ANSWERED_STATUSES.includes(item.status)).length,
+    averageScore: scores.length === 0 ? null : Math.round(sum / scores.length),
+  };
+}
+
 // Filtro do MCP (listar_candidaturas): sem status, esconde as fechadas (RN-F3);
 // com status, devolve só as daquele status (inclusive "fechada").
 export function filterByStatus<T extends { status: ApplicationStatus }>(
