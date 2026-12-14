@@ -8,7 +8,8 @@ test("recrutador entra no demo, vê vagas com nota e abre o detalhe", async ({ p
   // Cada vaga mostra a nota num quadrado com aria-label "Nota X de 100".
   await expect(page.getByLabel(/^Nota \d+ de 100$/).first()).toBeVisible();
 
-  await page.getByRole("link", { name: "Detalhes e carta" }).first().click();
+  // A prévia ao lado da lista mostra a vaga de maior nota.
+  await page.getByRole("link", { name: "Ver detalhes" }).click();
   await expect(page).toHaveURL(/\/vagas\/[0-9a-f-]{36}$/);
   await expect(page.getByText("Carta de apresentação", { exact: true })).toBeVisible();
   // A vaga de maior nota vem com uma carta pronta, gerada pelo seed.
@@ -56,11 +57,13 @@ test("recrutador fecha uma vaga e depois reabre", async ({ page }) => {
 
   const salva = page.getByRole("region", { name: "Salva" });
   const href = (await salva.locator("article a").first().getAttribute("href"))!;
+  // Em /vagas, o card da lista escolhe a vaga da prévia: o link termina em v=<id>.
+  const listLink = `a[href$="v=${href.split("/").pop()}"]`;
 
   // Antes de fechar, a vaga precisa estar em /vagas; senão o "some de /vagas" abaixo
   // passaria mesmo sem a feature.
   await page.goto("/vagas");
-  await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
+  await expect(page.locator(listLink)).toBeVisible();
   await page.goto("/candidaturas");
 
   await moveCard(page, href, "fechada");
@@ -74,6 +77,7 @@ test("recrutador fecha uma vaga e depois reabre", async ({ page }) => {
   // Some também de /vagas.
   await page.goto("/vagas");
   await expect(page.getByRole("heading", { name: "Vagas para você" })).toBeVisible();
+  await expect(page.locator(listLink)).toHaveCount(0);
   await expect(page.locator(`a[href="${href}"]`)).toHaveCount(0);
 
   // Reabre: volta para "Salva" (e o demo fica como estava).
