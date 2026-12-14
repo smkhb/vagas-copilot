@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -108,7 +109,10 @@ export function AddJobDialog() {
         if (!next) reset();
       }}
     >
-      <DialogTrigger render={<Button variant="outline" />}>Adicionar vaga</DialogTrigger>
+      <DialogTrigger render={<Button size="lg" />}>
+        <Plus aria-hidden />
+        Adicionar vaga
+      </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Adicionar vaga</DialogTitle>
