@@ -34,3 +34,26 @@ export function SkillChip({
     </span>
   );
 }
+
+// Só o status ("✓ tem" / "falta"), sem o nome da skill: a coluna "Você" da
+// tabela do /mercado, onde o nome já está na linha. Mesmas cores do SkillChip.
+export function SkillStatus({
+  has,
+  className,
+}: {
+  has: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
+        has ? VARIANT_CLASS.has : VARIANT_CLASS.missing,
+        className,
+      )}
+    >
+      {has && <Check aria-hidden className="size-3" />}
+      {has ? "tem" : "falta"}
+    </span>
+  );
+}

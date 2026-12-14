@@ -39,3 +39,4 @@
 - 2026-12-14 (início, redesign etapa 2): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta. Repetir no fim da sessão.
 - 2026-12-14 (início, redesign etapa 4): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta de novo. Repetir no fim da sessão.
 - 2026-12-14 (início, redesign etapa 5): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta pela quarta vez. Repetir no fim da sessão.
+- 2026-12-14 (início, redesign etapa 6): as mesmas duas perguntas (idempotência da §12.2, `LEFT JOIN` + `NULL` da §12.7) ficaram sem resposta pela quinta vez. Repetir no fim da sessão.
