@@ -48,3 +48,35 @@ test("recrutador move um card no kanban e vê o mercado", async ({ page }) => {
   await page.getByRole("link", { name: "Mercado" }).click();
   await expect(page.getByText("3 skills para estudar")).toBeVisible();
 });
+
+// §12.7: arquivar tira o card do kanban e de /vagas; "Reabrir" devolve para "Salva".
+test("recrutador fecha uma vaga e depois reabre", async ({ page }) => {
+  await enterDemo(page);
+  await page.getByRole("link", { name: "Candidaturas" }).click();
+
+  const salva = page.getByRole("region", { name: "Salva" });
+  const href = (await salva.locator("article a").first().getAttribute("href"))!;
+
+  await moveCard(page, href, "fechada");
+  await page.reload();
+  // Não está em nenhuma coluna, só na lista de fechadas.
+  await expect(page.locator(`article a[href="${href}"]`)).toHaveCount(0);
+  await page.getByText(/^Fechadas \(\d+\)$/).click();
+  const fechadas = page.getByRole("list", { name: "Fechadas" });
+  await expect(fechadas.locator(`a[href="${href}"]`)).toBeVisible();
+
+  // Some também de /vagas.
+  await page.goto("/vagas");
+  await expect(page.getByRole("heading", { name: "Vagas para você" })).toBeVisible();
+  await expect(page.locator(`a[href="${href}"]`)).toHaveCount(0);
+
+  // Reabre: volta para "Salva" (e o demo fica como estava).
+  await page.goto("/candidaturas");
+  await page.getByText(/^Fechadas \(\d+\)$/).click();
+  const item = page.getByRole("listitem").filter({ has: page.locator(`a[href="${href}"]`) });
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+  await item.getByRole("button", { name: "Reabrir" }).click();
+  await saved;
+  await page.reload();
+  await expect(salva.locator(`a[href="${href}"]`)).toBeVisible();
+});
