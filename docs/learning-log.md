@@ -19,6 +19,8 @@
 - **LEFT JOIN + `IS NULL OR <>`**: em `/vagas`, a maioria das vagas não tem candidatura, e o LEFT JOIN devolve `status = NULL` para elas. Em SQL, `NULL <> 'fechada'` não é verdadeiro (é NULL, lógica de três valores), então só o `ne(...)` sumiria com todas essas vagas. Por isso `status IS NULL OR status <> 'fechada'`. (§12.7)
 - **Design tokens com variáveis CSS (Tailwind 4 `@theme inline`)**: a cor mora numa variável (`--score-high`) que muda entre `:root` e `.dark`. O `@theme inline` cria a classe (`text-score-high`) apontando para ela. Para trocar o tema, a página não muda: só a variável. (redesign, etapa 1)
 - **`oklch`**: espaço de cor em que L é a luminosidade percebida. Facilita montar pares com contraste previsível (texto x fundo ≥ 4.5:1, WCAG AA). (redesign, etapa 1)
+- **`sr-only` e `aria-label`**: texto que só o leitor de tela lê. A nota fica "cor + número" na tela e vira "Nota 92 de 100" para quem não vê; o chip verde ganha "(tem)" além do check. (redesign, etapa 1)
+- **Classes completas no Tailwind**: o Tailwind lê o código procurando classes escritas por inteiro. `` `bg-score-${tone}` `` não gera nada; por isso o `ScoreBadge` usa um mapa com as classes completas. (redesign, etapa 1)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
