@@ -21,9 +21,12 @@
 - **`oklch`**: espaço de cor em que L é a luminosidade percebida. Facilita montar pares com contraste previsível (texto x fundo ≥ 4.5:1, WCAG AA). (redesign, etapa 1)
 - **`sr-only` e `aria-label`**: texto que só o leitor de tela lê. A nota fica "cor + número" na tela e vira "Nota 92 de 100" para quem não vê; o chip verde ganha "(tem)" além do check. (redesign, etapa 1)
 - **Classes completas no Tailwind**: o Tailwind lê o código procurando classes escritas por inteiro. `` `bg-score-${tone}` `` não gera nada; por isso o `ScoreBadge` usa um mapa com as classes completas. (redesign, etapa 1)
+- **`cache()` do React**: guarda o resultado de uma função durante uma requisição. A barra lateral e o menu do celular pedem as mesmas contagens, mas o banco é consultado uma vez só. Não é cache entre requisições: na próxima página, busca de novo. (redesign, etapa 2)
+- **`<details>`/`<summary>`**: menu que abre e fecha só com HTML, sem JavaScript nem estado, e já funciona com teclado e leitor de tela. Bom para menus simples; um menu que precisa fechar sozinho ao clicar fora pede JavaScript. (redesign, etapa 2)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
 - 2026-12-07: perguntas de início de sessão (defesa em profundidade, idempotência da §12.2) ficaram sem resposta. Repetir no fim da sessão.
 - 2026-12-07 (§12.4): as mesmas duas perguntas ficaram sem resposta de novo. Fazer no fim desta sessão.
 - 2026-12-14 (início, §12.5): defesa em profundidade: acertou (Drizzle conecta como dono e ignora o RLS). Idempotência da §12.2: errou, respondeu `content_hash`, mas quem evita a vaga duplicada é o UNIQUE `(source, external_id)` + busca antes de inserir; o `content_hash` só evita regravar uma vaga que não mudou na ingestão. Repetir na próxima sessão.
+- 2026-12-14 (início, redesign etapa 2): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta. Repetir no fim da sessão.

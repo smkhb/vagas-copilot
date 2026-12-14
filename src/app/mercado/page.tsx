@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { cn } from "cn";
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { areasForRoles, computeSkillGaps, type SkillStat } from "@/lib/insights/gaps";
 import { getMarketJobs } from "@/lib/insights/queries";
@@ -23,18 +23,19 @@ const AREA_LABEL: Record<JobArea, string> = {
 
 export default function MercadoPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav current="/mercado" />
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Mercado</h1>
-        <p className="text-muted-foreground">
-          Skills mais pedidas nas vagas de estágio e júnior dos últimos 30 dias.
-        </p>
+    <AppShell current="/mercado">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Mercado</h1>
+          <p className="text-muted-foreground">
+            Skills mais pedidas nas vagas de estágio e júnior dos últimos 30 dias.
+          </p>
+        </div>
+        <Suspense fallback={<p className="text-muted-foreground">Calculando…</p>}>
+          <MarketView />
+        </Suspense>
       </div>
-      <Suspense fallback={<p className="text-muted-foreground">Calculando…</p>}>
-        <MarketView />
-      </Suspense>
-    </main>
+    </AppShell>
   );
 }
 

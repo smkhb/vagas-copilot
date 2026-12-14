@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { signOut } from "@/app/auth/actions";
-import { AppNav } from "@/components/app-nav";
+import { AppShell } from "@/components/app-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTokenInfo } from "@/lib/mcp/tokens";
@@ -26,12 +26,13 @@ const WORKPLACE_LABEL = {
 
 export default function PerfilPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-6 sm:py-12">
-      <AppNav current="/perfil" />
-      <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
-        <ProfileView />
-      </Suspense>
-    </main>
+    <AppShell current="/perfil">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+        <Suspense fallback={<p className="text-muted-foreground">Carregando…</p>}>
+          <ProfileView />
+        </Suspense>
+      </div>
+    </AppShell>
   );
 }
 
