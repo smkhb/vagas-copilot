@@ -90,9 +90,7 @@ export function Kanban({ initialItems }: { initialItems: KanbanItem[] }) {
             >
               <h2 className="flex items-center justify-between px-1 text-sm font-medium">
                 {STATUS_LABEL[status]}
-                <span className="text-xs text-muted-foreground">
-                  {columns[status].length}
-                </span>
+                <span className="text-xs text-muted-foreground">{columns[status].length}</span>
               </h2>
 
               {columns[status].map((item) => (
@@ -112,14 +110,10 @@ export function Kanban({ initialItems }: { initialItems: KanbanItem[] }) {
                     >
                       {item.title}
                     </Link>
-                    <p className="text-xs text-muted-foreground">
-                      {item.company}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{item.company}</p>
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>
-                      {item.score !== null ? `Nota ${item.score}` : "Sem nota"}
-                    </span>
+                    <span>{item.score !== null ? `Nota ${item.score}` : "Sem nota"}</span>
                     {item.appliedAt && (
                       <span>Aplicada em {formatDate(item.appliedAt)}</span>
                     )}
@@ -130,9 +124,7 @@ export function Kanban({ initialItems }: { initialItems: KanbanItem[] }) {
                   <select
                     id={`status-${item.id}`}
                     value={item.status}
-                    onChange={(e) =>
-                      move(item.jobId, e.target.value as ApplicationStatus)
-                    }
+                    onChange={(e) => move(item.jobId, e.target.value as ApplicationStatus)}
                     className={selectClass}
                   >
                     {STATUSES.map((s) => (
@@ -155,31 +147,19 @@ export function Kanban({ initialItems }: { initialItems: KanbanItem[] }) {
             Fechadas ({closed.length})
           </summary>
           <p className="mt-1 text-xs text-muted-foreground">
-            Vagas arquivadas: não aparecem em /vagas nem nas colunas. Reabrir
-            volta para &quot;Salva&quot;.
+            Vagas arquivadas: não aparecem em /vagas nem nas colunas. Reabrir volta para
+            &quot;Salva&quot;.
           </p>
           <ul aria-label="Fechadas" className="mt-3 flex flex-col divide-y">
             {closed.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between gap-3 py-2 text-sm"
-              >
+              <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <div>
-                  <Link
-                    href={`/vagas/${item.jobId}`}
-                    className="font-medium hover:underline"
-                  >
+                  <Link href={`/vagas/${item.jobId}`} className="font-medium hover:underline">
                     {item.title}
                   </Link>
-                  <p className="text-xs text-muted-foreground">
-                    {item.company}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{item.company}</p>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => move(item.jobId, "salva")}
-                >
+                <Button size="sm" variant="outline" onClick={() => move(item.jobId, "salva")}>
                   Reabrir
                 </Button>
               </li>

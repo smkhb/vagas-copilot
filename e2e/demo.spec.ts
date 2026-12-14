@@ -57,6 +57,12 @@ test("recrutador fecha uma vaga e depois reabre", async ({ page }) => {
   const salva = page.getByRole("region", { name: "Salva" });
   const href = (await salva.locator("article a").first().getAttribute("href"))!;
 
+  // Antes de fechar, a vaga precisa estar em /vagas; senão o "some de /vagas" abaixo
+  // passaria mesmo sem a feature.
+  await page.goto("/vagas");
+  await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
+  await page.goto("/candidaturas");
+
   await moveCard(page, href, "fechada");
   await page.reload();
   // Não está em nenhuma coluna, só na lista de fechadas.
