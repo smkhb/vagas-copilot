@@ -7,6 +7,9 @@ import { upsertJobs } from "@/lib/jobs/save";
 import { createGreenhouseSource } from "@/lib/sources/greenhouse";
 import { createGupySource } from "@/lib/sources/gupy";
 
+// A função da Vercel tem 300 s. Depois de 240 s, o retry das fontes para de esperar (§12.5).
+const TIME_BUDGET_MS = 240_000;
+
 // Chamada 1x por dia pelo GitHub Actions (.github/workflows/ingest.yml).
 // Só funciona com o header "Authorization: Bearer <CRON_SECRET>".
 export async function POST(request: NextRequest) {
@@ -15,8 +18,9 @@ export async function POST(request: NextRequest) {
   }
 
   const startedAt = Date.now();
+  const deadline = startedAt + TIME_BUDGET_MS;
   const results = await fetchFromSources(
-    [createGupySource(), createGreenhouseSource()],
+    [createGupySource({ deadline }), createGreenhouseSource({ deadline })],
     DEFAULT_QUERY,
   );
 
