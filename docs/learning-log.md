@@ -23,6 +23,8 @@
 - **Classes completas no Tailwind**: o Tailwind lê o código procurando classes escritas por inteiro. `` `bg-score-${tone}` `` não gera nada; por isso o `ScoreBadge` usa um mapa com as classes completas. (redesign, etapa 1)
 - **`cache()` do React**: guarda o resultado de uma função durante uma requisição. A barra lateral e o menu do celular pedem as mesmas contagens, mas o banco é consultado uma vez só. Não é cache entre requisições: na próxima página, busca de novo. (redesign, etapa 2)
 - **`<details>`/`<summary>`**: menu que abre e fecha só com HTML, sem JavaScript nem estado, e já funciona com teclado e leitor de tela. Bom para menus simples; um menu que precisa fechar sozinho ao clicar fora pede JavaScript. (redesign, etapa 2)
+- **Estado na URL (`?v=<id>`)**: a vaga escolhida mora na URL, e não num `useState`. A página continua server component, o link pode ser compartilhado e o "voltar" do navegador funciona. O preço é uma ida ao servidor a cada clique. (redesign, etapa 3)
+- **Link esticado (stretched link)**: um `<a>` com `after:absolute after:inset-0` cobre o card todo, sem colocar o card inteiro dentro de um link (o que quebraria o botão de salvar). O botão fica por cima com `relative z-10`. (redesign, etapa 3)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
