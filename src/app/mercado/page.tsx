@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { PercentBar } from "@/components/percent-bar";
 import { SectionLabel } from "@/components/section-label";
 import { SkillStatus } from "@/components/skill-chip";
 import { buttonVariants } from "@/components/ui/button";
@@ -272,26 +273,6 @@ function OriginFilter({
 }
 
 // Barra horizontal de porcentagem. A cor vem da classe passada (token).
-function PercentBar({
-  percent,
-  className,
-}: {
-  percent: number;
-  className: string;
-}) {
-  return (
-    <div
-      aria-hidden
-      className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-    >
-      <div
-        className={cn("h-full rounded-full", className)}
-        style={{ width: `${percent}%` }}
-      />
-    </div>
-  );
-}
-
 function StudyCard({
   skill,
   position,

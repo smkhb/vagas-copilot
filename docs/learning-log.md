@@ -30,6 +30,7 @@
 - **Especificidade de CSS no Tailwind**: uma classe com variante de grupo (`group-data-horizontal/tabs:h-8`) ganha de uma simples (`h-auto`). O `!` no fim (`h-auto!`) vira `!important` e resolve sem editar o componente do shadcn. (redesign, etapa 4)
 - **Estado derivado**: os 4 números do resumo não são um `useState` próprio; são calculados a cada render a partir de `items` (`applicationStats(items)`). Uma fonte da verdade só: ao mover um card, colunas e números nunca ficam fora de sincronia. (redesign, etapa 5)
 - **`position: absolute` e o bloco de contenção**: um elemento absoluto se posiciona em relação ao ancestral posicionado (`relative`) mais próximo; sem nenhum, em relação à página. Os textos `sr-only` das colunas fora da tela alargavam a página no celular até o contêiner que rola ganhar `relative`. (redesign, etapa 5)
+- **Container queries (`@container`)**: o layout reage à largura do *elemento pai*, e não da tela. Em 1024 px a tela é larga, mas o card da análise do CV divide espaço com a coluna da esquerda; `@2xl:grid-cols-2` só põe as dicas lado a lado quando o próprio card tem ≥ 672 px. Bom para componentes que aparecem em lugares de larguras diferentes. (redesign, etapa 7)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
@@ -40,3 +41,4 @@
 - 2026-12-14 (início, redesign etapa 4): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta de novo. Repetir no fim da sessão.
 - 2026-12-14 (início, redesign etapa 5): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta pela quarta vez. Repetir no fim da sessão.
 - 2026-12-14 (início, redesign etapa 6): as mesmas duas perguntas (idempotência da §12.2, `LEFT JOIN` + `NULL` da §12.7) ficaram sem resposta pela quinta vez. Repetir no fim da sessão.
+- 2026-12-14 (início, redesign etapa 7): as mesmas duas perguntas (idempotência da §12.2, `LEFT JOIN` + `NULL` da §12.7) ficaram sem resposta pela sexta vez. Repetir no fim da sessão.
