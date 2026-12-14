@@ -25,6 +25,9 @@
 - **`<details>`/`<summary>`**: menu que abre e fecha só com HTML, sem JavaScript nem estado, e já funciona com teclado e leitor de tela. Bom para menus simples; um menu que precisa fechar sozinho ao clicar fora pede JavaScript. (redesign, etapa 2)
 - **Estado na URL (`?v=<id>`)**: a vaga escolhida mora na URL, e não num `useState`. A página continua server component, o link pode ser compartilhado e o "voltar" do navegador funciona. O preço é uma ida ao servidor a cada clique. (redesign, etapa 3)
 - **Link esticado (stretched link)**: um `<a>` com `after:absolute after:inset-0` cobre o card todo, sem colocar o card inteiro dentro de um link (o que quebraria o botão de salvar). O botão fica por cima com `relative z-10`. (redesign, etapa 3)
+- **Server component como prop de client component**: `JobWorkspace` é `"use client"` (guarda o status), mas recebe a pesquisa, a descrição e o card da nota já renderizados no servidor, como props `ReactNode`. O client decide só onde eles ficam; o código deles não vai para o navegador. (redesign, etapa 4)
+- **Levantar o estado (lifting state up)**: a carta e o CV (nas abas) e o status (na lateral) precisam do mesmo `status`. Ele sobe para o pai comum, que passa o valor e callbacks (`onApplicationCreated`) para os filhos. (redesign, etapa 4)
+- **Especificidade de CSS no Tailwind**: uma classe com variante de grupo (`group-data-horizontal/tabs:h-8`) ganha de uma simples (`h-auto`). O `!` no fim (`h-auto!`) vira `!important` e resolve sem editar o componente do shadcn. (redesign, etapa 4)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)
@@ -32,3 +35,4 @@
 - 2026-12-07 (§12.4): as mesmas duas perguntas ficaram sem resposta de novo. Fazer no fim desta sessão.
 - 2026-12-14 (início, §12.5): defesa em profundidade: acertou (Drizzle conecta como dono e ignora o RLS). Idempotência da §12.2: errou, respondeu `content_hash`, mas quem evita a vaga duplicada é o UNIQUE `(source, external_id)` + busca antes de inserir; o `content_hash` só evita regravar uma vaga que não mudou na ingestão. Repetir na próxima sessão.
 - 2026-12-14 (início, redesign etapa 2): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta. Repetir no fim da sessão.
+- 2026-12-14 (início, redesign etapa 4): as perguntas de idempotência da §12.2 e de `LEFT JOIN` + `NULL` da §12.7 ficaram sem resposta de novo. Repetir no fim da sessão.
