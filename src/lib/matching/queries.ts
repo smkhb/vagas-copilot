@@ -61,6 +61,7 @@ export async function getRankedJobs(
       score: jobMatches.score,
       reasons: jobMatches.reasons,
       missingSkills: jobMatches.missingSkills,
+      skills: jobs.skills,
     })
     .from(jobMatches)
     .innerJoin(jobs, eq(jobs.id, jobMatches.jobId))
