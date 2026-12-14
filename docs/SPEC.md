@@ -620,3 +620,59 @@ Os testes de RN-A1 a RN-A4 dependem do banco ou do `after()` e ficam no PR separ
 - **Uma chamada do Sonnet por vaga adicionada ou salva**, mesmo que eu nunca abra o detalhe. Em troca, a pesquisa já está pronta quando abro. O limite de 20/dia segura o custo.
 - **Sem aviso na tela se a automática falhar.** O botão "Gerar a partir da vaga" aparece e resolve.
 - **A pesquisa leva ~30–60 s depois da adição.** Se eu abrir a vaga na hora, ainda vejo o botão "Gerar a partir da vaga"; clicar nele enquanto a automática roda gasta 2 do limite `pesquisa_auto`. O resultado continua certo: o botão faz upsert e o insert da automática não faz nada.
+
+### 12.7 Status "Fechada" para arquivar candidaturas
+
+**Status:** em andamento (issue #18).
+
+**Problema:** vagas que eu adiciono à mão nunca saem de `/vagas` (§12.2: não expiram pela janela de dias) e costumam ter nota alta, então ficam no topo para sempre, mesmo depois de a empresa encerrar a vaga. O sistema não tem como saber que ela fechou (vaga `manual` não tem API de origem e não abrimos links de terceiros, RN-M2), e não existe jeito de tirá-la dali.
+
+**Mudança:** um novo status de candidatura, `fechada`, que funciona como arquivo. A vaga fechada some de `/vagas` e das colunas do kanban, mas continua no banco e pode ser reaberta. Vale para qualquer vaga, não só as adicionadas à mão.
+
+`fechada` ≠ `rejeitada`: "rejeitada" é o resultado do meu processo seletivo e continua sendo coluna do kanban; "fechada" é a vaga que deixou de existir, ou que eu só quero tirar da frente.
+
+#### Regras
+
+| Regra | Descrição |
+|---|---|
+| RN-F1 | Mudar para `fechada` nunca preenche `applied_at`. Se a data já existe, ela é mantida. |
+| RN-F2 | Candidatura `fechada` não aparece em `/vagas` (nem com filtros) nem em nenhuma coluna do kanban. Não existe coluna "Fechada": as fechadas ficam no bloco recolhido "Fechadas (N)" abaixo do kanban. |
+| RN-F3 | No MCP, `listar_candidaturas` sem filtro não traz as fechadas; com `status: "fechada"`, traz só elas. As ferramentas de ranking (`getRankedJobs`) também não trazem. |
+| RN-F4 | Reabrir volta para `salva` (não guardamos histórico de status). Também dá para reabrir mudando o status no seletor de `/vagas/[id]`. |
+| RN-F5 | `/vagas/[id]` de uma vaga fechada continua abrindo e mostra o status "Fechada". |
+| RN-F6 | Como marcar: seletor de status (card do kanban e `/vagas/[id]`) ou botão "Vaga fechada" (card de `/vagas` e `/vagas/[id]`). |
+
+#### Testes de aceitação
+
+| Teste | Dado | Quando | Então |
+|---|---|---|---|
+| `RN-F1: closing a saved job does not set applied_at` | sem `applied_at` | chamo `nextAppliedAt(null, "fechada")` | `null` |
+| `RN-F1: closing keeps an existing applied_at` | `applied_at` preenchido | chamo `nextAppliedAt(data, "fechada")` | mantém a data |
+| `RN-F2: board columns exclude fechada` | — | chamo `groupByStatus([])` | as colunas são as 5 de antes, na mesma ordem |
+| `RN-F2: closed applications are not in any board column` | uma `salva` e uma `fechada` | chamo `groupByStatus` | a fechada não está em nenhuma coluna, só em `closed` |
+| `RN-F3: MCP accepts status "fechada"` | — | valido `{ status: "fechada" }` | aceito |
+| `RN-F3: MCP hides closed applications by default` | lista com uma fechada | chamo `filterByStatus(rows)` | sem a fechada |
+| `RN-F3: MCP with status fechada returns only closed ones` | a mesma lista | chamo `filterByStatus(rows, "fechada")` | só a fechada |
+| E2E `recrutador fecha uma vaga e depois reabre` | demo | fecho pelo seletor, abro `/vagas`, reabro | some do kanban e de `/vagas`; aparece em "Fechadas"; volta para "Salva" |
+
+A exclusão em `getRankedJobs` (RN-F2) depende do banco e fica no PR de testes de banco (PGlite). Até lá, é conferida no E2E e à mão.
+
+#### O que muda no código
+
+| Parte | Mudança |
+|---|---|
+| Banco | Migration `ALTER TYPE application_status ADD VALUE 'fechada'`, sozinha (o valor novo não pode ser usado na mesma transação, como na `0012`). |
+| `status.ts` | `fechada` em `STATUSES`; `BOARD_STATUSES`, `ARCHIVED_STATUS`, `STATUS_LABEL.fechada`; `nextAppliedAt` (RN-F1); `groupByStatus` devolve `{ columns, closed }`; `filterByStatus` (MCP). |
+| `/vagas` | `getRankedJobs` faz `LEFT JOIN applications` do mesmo usuário e exclui `fechada` (sem duplicar linhas, por causa do UNIQUE `(user_id, job_id)`). Botão `CloseJobButton` no card. |
+| `/candidaturas` | Colunas vêm de `BOARD_STATUSES`; bloco `<details>` "Fechadas (N)" com "Reabrir". |
+| `/vagas/[id]` | Botão "Vaga fechada" e aviso quando o status é "Fechada". |
+| MCP | `listar_candidaturas` usa `filterByStatus`; descrições atualizadas. |
+
+#### Fora do escopo
+- Detectar automaticamente que a vaga fechou.
+- Histórico de status / reabrir no status anterior.
+- Coluna "Fechada" no kanban ou arrastar para arquivar.
+
+#### Tradeoffs aceitos
+- **Status em vez de `applications.archived_at`.** Mais simples e cabe no fluxo atual (select, kanban, MCP), mas reabrir perde o status anterior (volta para `salva`). Se isso virar necessidade, dá para migrar para `archived_at` depois.
+- **Fechar uma vaga ainda não salva cria a candidatura** (com status `fechada`), porque é a candidatura que guarda o status.

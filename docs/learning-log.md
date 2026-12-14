@@ -16,6 +16,7 @@
 - **Header `Retry-After`**: o servidor diz quanto esperar, em segundos ou como data HTTP. Se pedir mais do que podemos esperar, é melhor falhar na hora do que estourar o tempo da função. (§12.5)
 - **`after()` do Next**: agenda um trabalho para depois que a resposta já foi enviada. O usuário não espera, mas ninguém vê o erro: por isso a função nunca lança e só registra no log. Ela vive só até o limite de tempo da função na Vercel. (§12.6)
 - **`ON CONFLICT DO NOTHING` x `DO UPDATE`**: os dois usam o UNIQUE para serem atômicos; um ignora o insert se já existe linha (a automática não apaga uma pesquisa melhor), o outro substitui (o clique do usuário sempre vence). (§12.6)
+- **LEFT JOIN + `IS NULL OR <>`**: em `/vagas`, a maioria das vagas não tem candidatura, e o LEFT JOIN devolve `status = NULL` para elas. Em SQL, `NULL <> 'fechada'` não é verdadeiro (é NULL, lógica de três valores), então só o `ne(...)` sumiria com todas essas vagas. Por isso `status IS NULL OR status <> 'fechada'`. (§12.7)
 
 ## Lacunas observadas
 (preenchido nas perguntas de fim de sessão)

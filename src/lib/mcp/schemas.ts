@@ -42,7 +42,8 @@ export const listApplicationsInput = z.object({
   status: z
     .enum(STATUSES)
     .optional()
-    .describe("Filtra por etapa do kanban. Sem status = todas as candidaturas."),
+    .describe("Filtra por status. Sem status = todas, menos as fechadas (arquivadas); " +
+        "use \"fechada\" para ver só as arquivadas."),
 });
 
 export type SearchJobsInput = z.infer<typeof searchJobsInput>;
