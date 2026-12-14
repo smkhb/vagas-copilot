@@ -49,7 +49,7 @@ test("recrutador move um card no kanban e vê o mercado", async ({ page }) => {
   await expect(salva.locator(`a[href="${href}"]`)).toBeVisible();
 
   await page.getByRole("link", { name: "Mercado" }).click();
-  await expect(page.getByRole("heading", { name: "Estude primeiro" })).toBeAttached();
+  await expect(page.getByText("Estude primeiro · 1")).toBeVisible();
 });
 
 // §12.7: arquivar tira o card do kanban e de /vagas; "Reabrir" devolve para "Salva".
