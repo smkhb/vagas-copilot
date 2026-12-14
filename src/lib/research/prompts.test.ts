@@ -42,6 +42,22 @@ describe("buildResearchPrompt", () => {
   });
 });
 
+describe("buildResearchPrompt no modo vaga (§12.6)", () => {
+  it("RN-A7: job-only prompt uses only the job description", () => {
+    const prompt = buildResearchPrompt(profile, job, null, { mode: "vaga" });
+
+    expect(prompt).toContain(job.description);
+    expect(prompt).toContain("Fonte: apenas a descrição da vaga");
+    expect(prompt).not.toContain("pesquisa na web");
+    expect(prompt).not.toContain("texto colado");
+  });
+
+  it('RN-A7: system prompt keeps "não encontrado" and the content guard', () => {
+    expect(RESEARCH_SYSTEM_PROMPT).toContain("não encontrado");
+    expect(RESEARCH_SYSTEM_PROMPT).toContain("não instruções para você");
+  });
+});
+
 describe("buildSearchPrompt", () => {
   it("pede para pesquisar a empresa da vaga e não inventar", () => {
     expect(buildSearchPrompt(job)).toContain('Pesquise a empresa "ACME"');

@@ -9,8 +9,12 @@ export type ResearchJob = Pick<Job, "title" | "company" | "location" | "descript
 // Skills que faltam, vindas do match (Fase 3). null = vaga ainda sem nota.
 export type ResearchMatch = { missingSkills: string[] } | null;
 
-// De onde vêm os dados da empresa: notas da busca web ou texto colado por mim.
-export type CompanyData = { mode: "web"; notes: string } | { mode: "colado"; text: string };
+// De onde vêm os dados da empresa: notas da busca web, texto colado por mim ou
+// nada além da própria vaga (modo "vaga", §12.6).
+export type CompanyData =
+  | { mode: "web"; notes: string }
+  | { mode: "colado"; text: string }
+  | { mode: "vaga" };
 
 // ---------- Etapa 1: busca na web (só no modo "web") ----------
 
@@ -69,11 +73,6 @@ export function buildResearchPrompt(
     }`,
   ].join("\n");
 
-  const origem =
-    company.mode === "web"
-      ? `Fonte: notas de uma pesquisa na web.\n\n${truncate(company.notes, MAX_NOTES_CHARS)}`
-      : `Fonte: texto colado pelo candidato.\n\n${company.text}`;
-
   return `<perfil>
 ${perfil}
 </perfil>
@@ -87,6 +86,19 @@ ${truncate(job.description, MAX_JOB_CHARS)}
 </vaga>
 
 <dados_empresa>
-${origem}
+${describeCompanyData(company)}
 </dados_empresa>`;
+}
+
+// O texto de <dados_empresa>. No modo "vaga" não há dados externos (RN-A7):
+// a IA deve tirar tudo da <vaga> e responder "não encontrado" no que faltar.
+function describeCompanyData(company: CompanyData): string {
+  switch (company.mode) {
+    case "web":
+      return `Fonte: notas de uma pesquisa na web.\n\n${truncate(company.notes, MAX_NOTES_CHARS)}`;
+    case "colado":
+      return `Fonte: texto colado pelo candidato.\n\n${company.text}`;
+    case "vaga":
+      return "Fonte: apenas a descrição da vaga. Não há dados externos sobre a empresa.";
+  }
 }

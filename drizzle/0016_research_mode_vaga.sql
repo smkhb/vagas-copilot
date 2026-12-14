@@ -1,0 +1,1 @@
+ALTER TYPE "public"."research_mode" ADD VALUE 'vaga';
