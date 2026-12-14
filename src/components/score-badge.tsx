@@ -15,15 +15,15 @@ const TEXT_CLASS: Record<ScoreTone, string> = {
   low: "text-score-low",
 };
 
-// Nota = cor + número, nunca só cor. `sm` é a caixinha da lista e do kanban;
-// `lg` é o número grande do detalhe e da prévia.
+// Nota = cor + número, nunca só cor. `sm` é a caixinha da lista; `pill` é a
+// pílula "Nota 84" do kanban; `lg` é o número grande do detalhe e da prévia.
 export function ScoreBadge({
   score,
   size = "sm",
   className,
 }: {
   score: number;
-  size?: "sm" | "lg";
+  size?: "sm" | "pill" | "lg";
   className?: string;
 }) {
   const tone = scoreTone(score);
@@ -42,6 +42,22 @@ export function ScoreBadge({
         </span>
         <span className="mt-1 text-xs text-muted-foreground">de 100</span>
       </div>
+    );
+  }
+
+  if (size === "pill") {
+    return (
+      <span
+        role="img"
+        aria-label={label}
+        className={cn(
+          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+          BOX_CLASS[tone],
+          className,
+        )}
+      >
+        Nota {score}
+      </span>
     );
   }
 
