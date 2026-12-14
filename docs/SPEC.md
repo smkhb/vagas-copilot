@@ -488,3 +488,64 @@ O aviso da RN-C4 aparece só logo depois de gerar, porque o README não é salvo
 - Exportar em PDF ou DOCX.
 - Ler repositórios privados ou de outras plataformas (GitLab, Bitbucket).
 - Guardar o histórico de versões do CV gerado: gerar de novo substitui.
+
+[38;2;248;248;242m### 12.5 Retry com backoff nas fontes[0m
+
+[38;2;248;248;242m**Status:** em andamento (issue #15).[0m
+
+[38;2;248;248;242m**Problema:** `fetchJson` (`src/lib/sources/http.ts`) repete só 1 vez, sempre com espera fixa de 2 s, trata o 429 (Too Many Requests) como erro definitivo, igual a um 404, e ignora o header `Retry-After`. Se a Gupy limitar a taxa por um instante, a fonte inteira cai e as vagas só voltam no dia seguinte.[0m
+
+[38;2;248;248;242m**Mudança:** backoff exponencial com *full jitter*, 429 e 5xx temporários tratados como repetíveis, `Retry-After` respeitado e um `deadline` para a ingestão não passar dos 300 s da Vercel. Sem dependência nova.[0m
+
+[38;2;248;248;242m**Funções novas (puras, em `src/lib/sources/http.ts`):**[0m
+[38;2;248;248;242m- `parseRetryAfter(header, now)`: converte o header (segundos ou data HTTP) em milissegundos de espera.[0m
+[38;2;248;248;242m- `backoffDelay(attempt, baseDelayMs, maxDelayMs, random)`: sorteia a espera de uma tentativa.[0m
+
+[38;2;248;248;242m#### Regras[0m
+
+[38;2;248;248;242m| Regra | Descrição |[0m
+[38;2;248;248;242m|---|---|[0m
+[38;2;248;248;242m| RN-R1 | São repetidos: 408, 425, 429, 500, 502, 503, 504, erro de rede e timeout. Os demais 4xx (400, 401, 403, 404…) e o 501 falham na primeira tentativa. |[0m
+[38;2;248;248;242m| RN-R2 | A espera antes da tentativa `attempt` (começando em 0) é `random(0, min(maxDelayMs, baseDelayMs * 2 ** attempt))`. Padrões: `retries = 2`, `baseDelayMs = 1_000`, `maxDelayMs = 15_000`. |[0m
+[38;2;248;248;242m| RN-R3 | Se a resposta trouxer `Retry-After` (em segundos ou como data HTTP), esse valor substitui o backoff. Data no passado vale 0; valor inválido é ignorado. Se o valor for maior que `maxDelayMs`, não espera: lança o `HttpError` na hora, com `retryAfterMs` preenchido. |[0m
+[38;2;248;248;242m| RN-R4 | Com a opção `deadline` (timestamp em ms), se `agora + espera` passar do `deadline`, lança o último erro sem dormir. |[0m
+[38;2;248;248;242m| RN-R5 | O erro lançado continua sendo `HttpError` com o mesmo `status`: o Greenhouse ainda devolve `null` em 404 (§12.2) e o README ainda mostra a mensagem de limite em 403/429 (RN-C2). |[0m
+[38;2;248;248;242m| RN-R6 | A rota de ingestão passa às fontes `deadline = início + 240 s`. A leitura do README (usuário esperando) usa `maxDelayMs = 2_000`, para a mensagem de limite aparecer rápido. |[0m
+[38;2;248;248;242m| RN-R7 | Na Gupy, uma falha em um termo de busca não derruba os outros termos: o erro vai para o log e a fonte segue. |[0m
+
+[38;2;248;248;242m#### Testes de aceitação[0m
+
+[38;2;248;248;242m| Teste | Dado | Quando | Então |[0m
+[38;2;248;248;242m|---|---|---|---|[0m
+[38;2;248;248;242m| `RN-R1: does not retry 400/401/403/404/501` | a API responde cada um desses status | chamo `fetchJson` | rejeita com `HttpError` daquele status e `fetch` é chamado 1 vez |[0m
+[38;2;248;248;242m| `RN-R1: retries 408/500/502/503/504` | a API responde o status e depois 200 | chamo `fetchJson` | resolve com o JSON e `fetch` é chamado 2 vezes |[0m
+[38;2;248;248;242m| `RN-R1: retries timeout and network errors` | `fetch` rejeita com `TimeoutError` e depois com `TypeError("fetch failed")`, depois 200 | chamo `fetchJson` | resolve com o JSON |[0m
+[38;2;248;248;242m| `RN-R2: exponential backoff with jitter` | 503, 503, 200; `random = () => 1`; `baseDelayMs = 1_000` | chamo `fetchJson` | `sleep` é chamado com 1 000 e depois com 2 000 |[0m
+[38;2;248;248;242m| `RN-R2: delay never exceeds maxDelayMs` | `attempt = 10`, `random = () => 1`, `maxDelayMs = 15_000` | chamo `backoffDelay` | recebo 15 000; com `random = () => 0`, recebo 0 |[0m
+[38;2;248;248;242m| `RN-R3: 429 waits for Retry-After in seconds` | 429 com `Retry-After: 2`, depois 200 | chamo `fetchJson` | resolve e `sleep` é chamado com 2 000 |[0m
+[38;2;248;248;242m| `RN-R3: Retry-After as an HTTP date` | 429 com `Retry-After` = `now` injetado + 3 s em data HTTP, depois 200 | chamo `fetchJson` | `sleep` é chamado com 3 000 |[0m
+[38;2;248;248;242m| `RN-R3: Retry-After above maxDelayMs fails fast` | 429 com `Retry-After: 600`, `maxDelayMs = 15_000` | chamo `fetchJson` | rejeita com `HttpError` 429, `retryAfterMs = 600_000`, `fetch` chamado 1 vez e `sleep` nunca chamado |[0m
+[38;2;248;248;242m| `RN-R3: parses Retry-After` | `"120"`, data HTTP no futuro, data no passado, `"abc"`, `null` | chamo `parseRetryAfter` | 120 000; a diferença em ms; 0; `null`; `null` |[0m
+[38;2;248;248;242m| `RN-R4: deadline stops before sleeping` | 503 e `deadline` = `now` + 10 ms, `random = () => 1` | chamo `fetchJson` | rejeita com `HttpError` 503 e `sleep` nunca é chamado |[0m
+[38;2;248;248;242m| `RN-R5: Greenhouse 404 still returns null` | teste atual de `greenhouse.test.ts` | — | continua passando sem mudança |[0m
+[38;2;248;248;242m| `RN-R5: README 403 still shows the rate limit error` | testes atuais de `readme.test.ts` | — | continuam passando sem mudança |[0m
+[38;2;248;248;242m| `RN-R7: one failing term keeps the others` | dois termos; o primeiro responde 404, o segundo traz vagas | busco na Gupy | recebo as vagas do segundo termo |[0m
+
+[38;2;248;248;242mO RN-R6 (deadline na rota e ingestão abaixo de 300 s) é conferido à mão pelo `durationMs` que a rota devolve.[0m
+
+[38;2;248;248;242m#### O que muda no código[0m
+
+[38;2;248;248;242m| Parte | Mudança |[0m
+[38;2;248;248;242m|---|---|[0m
+[38;2;248;248;242m| HTTP | `src/lib/sources/http.ts`: `RETRYABLE_STATUS`, `parseRetryAfter`, `backoffDelay`, `HttpError.retryAfterMs`, opções `baseDelayMs` (substitui `retryDelayMs`), `maxDelayMs`, `deadline` e `sleep`/`random`/`now` injetáveis para teste. |[0m
+[38;2;248;248;242m| Fontes | `gupy.ts` e `greenhouse.ts`: aceitam `deadline` e repassam para `fetchJson`. Gupy: try/catch por termo. |[0m
+[38;2;248;248;242m| Rota | `src/app/api/cron/ingest/route.ts`: `TIME_BUDGET_MS = 240_000`. |[0m
+[38;2;248;248;242m| GitHub | `src/lib/github/readme.ts`: `{ timeoutMs: 8_000, retries: 1, baseDelayMs: 500, maxDelayMs: 2_000 }`. |[0m
+
+[38;2;248;248;242m#### Fora do escopo[0m
+[38;2;248;248;242m- Deduplicar a mesma vaga publicada com outro ID ou presente nas duas fontes (issue separada).[0m
+[38;2;248;248;242m- Cortar uma tentativa que já está em andamento quando o `deadline` chega: ela ainda pode durar até `timeoutMs`.[0m
+[38;2;248;248;242m- Lib de retry de terceiros.[0m
+
+[38;2;248;248;242m#### Tradeoffs aceitos[0m
+[38;2;248;248;242m- **O `deadline` só evita dormir, não impede novas requisições.** Depois dele, cada empresa do Greenhouse ainda faz 1 tentativa (até 20 s). No pior caso, com a API toda fora do ar e travando até o timeout, a ingestão ainda passa dos 300 s, como já acontece hoje. Com as APIs respondendo, fica nos ~20–40 s de hoje.[0m
