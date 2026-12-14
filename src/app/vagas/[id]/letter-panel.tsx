@@ -74,7 +74,7 @@ export function LetterPanel(props: Props) {
       <CardContent className="flex flex-col gap-4">
         {summary && (
           <div className="flex flex-col gap-2">
-            <SectionLabel as="h3">Por que você encaixa</SectionLabel>
+            <SectionLabel as="h2">Por que você encaixa</SectionLabel>
             <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm marker:text-muted-foreground">
               {summary.map((item) => (
                 <li key={item}>{item}</li>

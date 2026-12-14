@@ -204,7 +204,7 @@ function ResearchResultView({ research }: { research: ResearchView }) {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardContent className="flex flex-col gap-3">
-            <SectionLabel as="h3">A empresa</SectionLabel>
+            <SectionLabel as="h2">A empresa</SectionLabel>
             <p className="leading-relaxed">{empresa.o_que_faz}</p>
             <p className="leading-relaxed text-muted-foreground">
               Resolve: {empresa.problema_que_resolve}
@@ -215,7 +215,7 @@ function ResearchResultView({ research }: { research: ResearchView }) {
 
         <Card>
           <CardContent className="flex flex-col gap-3">
-            <SectionLabel as="h3">No dia a dia</SectionLabel>
+            <SectionLabel as="h2">No dia a dia</SectionLabel>
             <ul className="flex list-disc flex-col gap-1.5 pl-5 leading-relaxed marker:text-muted-foreground">
               {vaga.responsabilidades.map((item) => (
                 <li key={item}>{item}</li>
@@ -228,7 +228,7 @@ function ResearchResultView({ research }: { research: ResearchView }) {
 
       <Card className="bg-primary-soft/40 ring-primary/30">
         <CardContent className="flex flex-col gap-3">
-          <SectionLabel as="h3" className="flex items-center gap-2 text-primary-soft-foreground">
+          <SectionLabel as="h2" className="flex items-center gap-2 text-primary-soft-foreground">
             <Lightbulb aria-hidden className="size-4" />
             Projeto para chamar atenção
           </SectionLabel>
@@ -258,7 +258,7 @@ function ResearchResultView({ research }: { research: ResearchView }) {
       {research.sources.length > 0 && (
         <Card>
           <CardContent className="flex flex-col gap-2">
-            <SectionLabel as="h3">Fontes</SectionLabel>
+            <SectionLabel as="h2">Fontes</SectionLabel>
             <ul className="flex list-disc flex-col gap-1 pl-5">
               {research.sources.map((source) => (
                 <li key={source.url}>

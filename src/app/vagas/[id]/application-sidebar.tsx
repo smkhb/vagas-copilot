@@ -71,13 +71,15 @@ export function ApplicationSidebar(props: Props) {
               </select>
             </label>
           )}
-          {props.appliedAt && (
+          {/* Voltar para "Salva" mantém a data no banco, mas aqui ela contradiria o status. */}
+          {props.appliedAt && status !== null && status !== "salva" && (
             <p className="text-sm text-muted-foreground">
               Aplicada em {new Date(props.appliedAt).toLocaleDateString("pt-BR")}
             </p>
           )}
           {(status === null || status === "salva") && (
-            <Button size="lg" disabled={isSaving} onClick={() => changeStatus("aplicada")}>
+            // Outline: a ação primária (índigo) da tela fica nas abas.
+            <Button size="lg" variant="outline" disabled={isSaving} onClick={() => changeStatus("aplicada")}>
               Marquei como aplicada
             </Button>
           )}

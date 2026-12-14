@@ -98,7 +98,8 @@ export function TailoredCvPanel(props: Props) {
                 {projectNote.length}/{MAX_PROJECT_NOTE_CHARS}
               </p>
             </div>
-            <Button size="lg"
+            <Button
+              size="lg"
               className="self-start"
               variant={cv ? "outline" : "default"}
               disabled={isGenerating}
