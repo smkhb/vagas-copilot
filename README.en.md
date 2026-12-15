@@ -5,27 +5,81 @@
 
 🇧🇷 [Leia em português](README.md)
 
-An **open source** job search copilot for early-career developers. Every day it fetches internship and junior openings and gives each one an AI score from 0 to 100, explaining why. It also researches the company, suggests a project that catches the recruiter's eye, tailors your CV and cover letter to each opening, tracks your applications on a kanban board and shows which skills to study.
+### Land your first tech job without opening a hundred postings a day.
+
+Every day, Vagas Copilot looks for internship and junior openings, tells you which ones fit you and why, and drafts the cover letter and CV for each one. You just decide where to apply.
+
+**[▶ Try the demo](https://vagas-copilot.vercel.app)**: click **Ver demo sem cadastro** ("see the demo, no sign-up"). No account needed.
 
 > The app's interface and AI output are in Brazilian Portuguese: it targets the Brazilian job market (Gupy, plus Greenhouse companies hiring in Brazil).
 
-**🔗 Live:** <https://vagas-copilot.vercel.app> · click **Ver demo** to try it without an account.
+It's **open source**. The live version shows the demo but doesn't accept new sign-ups, because the AI runs on the project's paid key. To use it with your own profile, [run your own instance](#run-your-own-instance): everything fits in the free tiers of Supabase and Vercel, and you only pay for AI usage.
 
 ![Demo mode tour: scored job list, cover letter, kanban, market and CV analysis](public/demo.gif)
 
-## The problem
+## Who it's for
 
-Looking for your first tech job means opening dozens of postings a day, reading each one only to find out it's for a senior role, and writing cover letters from scratch. It's easy to lose track of where you've already applied.
+People looking for their first developer job. If you've been there, you know the routine: dozens of postings a day, long descriptions that end up asking for 5 years of experience, a cover letter written from scratch for each one, and a spreadsheet nobody manages to keep up to date.
 
-Vagas Copilot does everything **up to the final click**: it finds, filters, ranks, drafts the text and opens the posting. **You always apply yourself.** It doesn't apply on its own, and that's on purpose:
+## How it works
+
+1. **Tell it who you are.** Upload your CV as a PDF and say what you're looking for: role, level, city and whether you prefer remote work. The app suggests your skills from the CV.
+2. **Get scored openings.** Every day it fetches new openings and scores each one from 0 to 100 against your profile. The ones that don't fit at all (senior roles, other fields) don't even show up.
+3. **Apply with everything ready.** For each opening you get a cover letter, a tailored CV and research on the company. You open the posting, check it and apply.
+
+## What it does for you
+
+| | |
+| --- | --- |
+| ![Job list with scores and a preview of the selected opening](public/screenshots/vagas.png) | ![Job detail with the cover letter ready](public/screenshots/detalhe.png) |
+| **Know why an opening fits you.** Each opening comes with a score, three reasons in plain language, and the skills you have and the ones you're missing. | **Cover letter and CV ready, nothing made up.** Both are written for that opening using only what's in your CV. You edit and copy. |
+| ![Kanban with applications and a summary at the top](public/screenshots/candidaturas.png) | ![Market screen with the most requested skills and what to study first](public/screenshots/mercado.png) |
+| **Never lose track of your applications.** A board shows where each opening stands: saved, applied, interview, offer or rejected. | **Know what to study.** See the skills that show up most in openings in your field, which ones you already have, and the 3 most worth learning. |
+
+And also:
+
+- **Job research:** what the company does, its tech stack, the day-to-day of the role, and a project idea to catch the recruiter's eye.
+- **A score for your CV:** an analysis with before → after rewrite tips.
+- **Openings from anywhere:** found one on another site? Paste the link or the posting text, and it gets a score like the others.
+- **Ask Claude:** _"which new openings above 80 came out today?"_ (see [Use it from Claude](#use-it-from-claude-mcp)).
+
+## Why it doesn't apply for you
+
+Vagas Copilot does everything **up to the final click**: it finds, filters, scores, drafts the text and opens the posting. **You always apply yourself.** That's on purpose, and it's also a limit set by the platforms:
 
 - **LinkedIn** forbids automation and scraping in its terms of use (your account may get banned);
 - **Greenhouse** has a public read API, but submitting an application requires the company's key;
 - **Gupy** offers no application API for candidates.
 
-That's why the automatic sources are only public read APIs (Gupy and Greenhouse). Found an opening somewhere else? You add it yourself.
+That's why the automatic openings come only from public read APIs (Gupy and Greenhouse). Found an opening somewhere else? You add it yourself.
 
-## Features
+## Built in public
+
+This is a junior developer's portfolio project, built to learn real backend work, with [Claude Code](https://claude.com/claude-code) as a pair programmer. Every feature started from a spec with numbered rules and acceptance tests approved before any code. The whole process is in the repository (in Portuguese):
+
+- [`docs/SPEC.md`](docs/SPEC.md): the full spec, with build phases, business rules (RN) and acceptance tests for each change;
+- [`docs/PROGRESS.md`](docs/PROGRESS.md): what's done, what's in progress and open questions;
+- [`docs/learning-log.md`](docs/learning-log.md): concepts I studied along the way (RLS, idempotency, upsert, transactions…);
+- [`docs/obs/`](docs/obs/): notes on specific decisions (OAuth login, AI costs);
+- [`CLAUDE.md`](CLAUDE.md): the instructions Claude Code follows in this repository.
+
+## Contributing
+
+Contributions are welcome, especially from people who are also starting out. Adding a company or a skill to the dictionary makes a great first PR. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Issues and PRs in English are welcome. Found a security issue? Follow [`SECURITY.md`](SECURITY.md) instead of opening a public issue.
+
+## Technical details
+
+From here on, it's for those who want to understand how the app was built or run their own instance.
+
+- [Each screen in detail](#each-screen-in-detail)
+- [Use it from Claude (MCP)](#use-it-from-claude-mcp)
+- [Architecture](#architecture)
+- [Technical decisions](#technical-decisions)
+- [Stack](#stack)
+- [Run your own instance](#run-your-own-instance)
+- [Scripts](#scripts)
+
+### Each screen in detail
 
 | Screen | What it does |
 | --- | --- |
@@ -51,7 +105,7 @@ claude mcp add --transport http vagas https://vagas-copilot.vercel.app/api/mcp \
 
 On your own instance, replace the URL with your deployment's.
 
-## Architecture
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -102,7 +156,7 @@ flowchart LR
 3. **AI score.** Only what's left goes to Claude Haiku, which returns a score, reasons and missing skills. The response is validated with Zod.
 4. **On demand.** Cover letter, CV analysis, job research and the tailored CV use Claude Sonnet and only run when you click.
 
-## Technical decisions
+### Technical decisions
 
 - **Pre-filter before AI.** Most openings are dropped by simple, free rules. The AI only sees what has a chance, and each run has a cap (`MAX_SCORES_PER_RUN`).
 - **Every AI output is validated with Zod.** The model answers in a JSON format defined by a Zod schema. If the answer doesn't match, the app retries once and then shows a clear error, instead of breaking the page or saving garbage. Route and server action inputs go through Zod too.
@@ -124,30 +178,30 @@ flowchart LR
 - **Postgres RLS plus filtering in code.** Every table with personal data has Row Level Security: through Supabase, the database only returns the logged-in user's rows. The server uses Drizzle, which bypasses RLS, so server actions also filter by `user_id` and never trust ids coming from the browser. Someone else's resource returns "not found", never "forbidden".
 - **Failure-tolerant adapters.** Each source has a timeout, a simple retry and at most 1 request per second. If one source goes down, the others keep going.
 - **Market page cache.** Skill stats are cached (Next.js `"use cache"`) and invalidated by tag when ingestion brings new openings.
-- **Safe demo mode.** The "Ver demo" button logs into a shared fictional account. For visitors, AI and profile editing are blocked on the server, not just hidden in the UI. The kanban stays open, and the data resets every day through the same cron. The demo's cover letters were generated once and are reused, so the reset costs nothing.
+- **Safe demo mode.** The "Ver demo sem cadastro" button logs into a shared fictional account. For visitors, AI and profile editing are blocked on the server, not just hidden in the UI. The kanban stays open, and the data resets every day through the same cron. The demo's cover letters were generated once and are reused, so the reset costs nothing.
 - **MCP token stored as a hash.** The database only holds the token's SHA-256. If it leaks, nobody can use the tokens.
 
-## Stack
+### Stack
 
 Next.js 16 (App Router, server actions) · TypeScript strict · Tailwind CSS + shadcn/ui · Supabase (Postgres, Auth, Storage) · Drizzle ORM · Zod · Anthropic SDK · MCP SDK · Vitest · Playwright · Vercel · GitHub Actions
 
-## Run your own instance
+### Run your own instance
 
 New sign-ups are closed on the public instance, because all AI runs on the project's Anthropic key (see [`docs/obs/acesso-e-custos.md`](docs/obs/acesso-e-custos.md), in Portuguese). To actually use it, deploy your own. Everything fits in the free tiers of Supabase, Vercel and GitHub; the only cost is Anthropic API usage.
 
 Requires Node 24+.
 
-### 1. Supabase
+#### 1. Supabase
 
 1. Create a project on [Supabase](https://supabase.com).
 2. In **Project Settings → API**, copy the URL and the publishable key.
 3. In **Connect → Transaction pooler** (port 6543), copy the Postgres connection string.
 
-### 2. GitHub login
+#### 2. GitHub login
 
 The app only supports GitHub login. Create a GitHub OAuth App and enable the provider in Supabase. The step-by-step guide is in [`docs/obs/login-github-oauth.md`](docs/obs/login-github-oauth.md#2-configuração-feita-fora-do-código-uma-vez-só) (in Portuguese). In **Authentication → URL Configuration**, add `http://localhost:3000/**` and your deployment URL.
 
-### 3. Running locally
+#### 3. Running locally
 
 ```bash
 npm install
@@ -165,24 +219,24 @@ curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/c
 
 The Greenhouse companies live in [`src/config/companies.ts`](src/config/companies.ts). Edit the list to follow the companies you want.
 
-### 4. Deploy on Vercel
+#### 4. Deploy on Vercel
 
 Import the repository on [Vercel](https://vercel.com) and add the same variables as in `.env.local`. Then add the deployment URL to the Supabase Redirect URLs.
 
-### 5. Daily cron (GitHub Actions)
+#### 5. Daily cron (GitHub Actions)
 
 The workflow [`.github/workflows/ingest.yml`](.github/workflows/ingest.yml) calls ingestion, match and the demo reset every day at 9am (Brasília time). In your repository, under **Settings → Secrets and variables → Actions**:
 
 - **Secret** `CRON_SECRET`: the same value as in `.env.local`/Vercel;
 - **Variable** `APP_URL`: your deployment URL, without a trailing slash (e.g. `https://my-vagas.vercel.app`).
 
-### 6. Demo mode (optional)
+#### 6. Demo mode (optional)
 
 1. In Supabase, under **Authentication → Users → Add user**, create the demo user and check **Auto Confirm**.
 2. Put the email and password in `DEMO_EMAIL` and `DEMO_PASSWORD` in `.env.local`.
 3. With `npm run dev` running, run `npm run demo:seed`. The first time it calls the AI (scores, CV analysis and 2 cover letters), so it takes a few minutes. After that it only restores the data.
 
-## Scripts
+### Scripts
 
 | Command | What it does |
 | --- | --- |
@@ -195,20 +249,6 @@ The workflow [`.github/workflows/ingest.yml`](.github/workflows/ingest.yml) call
 | `npm run db:generate` / `npm run db:migrate` | Generates and applies Drizzle migrations |
 | `npm run demo:seed` | Creates or restores the demo data |
 | `npm run demo:gif` | Re-records the GIF in this README (Playwright + ffmpeg) |
-
-## Built in public
-
-This is a junior developer's portfolio project, built to learn real backend work, with [Claude Code](https://claude.com/claude-code) as a pair programmer. Every feature started from a spec with numbered rules and acceptance tests approved before any code. The whole process is in the repository (in Portuguese):
-
-- [`docs/SPEC.md`](docs/SPEC.md): the full spec, with build phases, business rules (RN) and acceptance tests for each change;
-- [`docs/PROGRESS.md`](docs/PROGRESS.md): what's done, what's in progress and open questions;
-- [`docs/learning-log.md`](docs/learning-log.md): concepts I studied along the way (RLS, idempotency, upsert, transactions…);
-- [`docs/obs/`](docs/obs/): notes on specific decisions (OAuth login, AI costs);
-- [`CLAUDE.md`](CLAUDE.md): the instructions Claude Code follows in this repository.
-
-## Contributing
-
-Contributions are welcome, especially from people who are also starting out. Adding a company or a skill to the dictionary makes a great first PR. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). Issues and PRs in English are welcome. Found a security issue? Follow [`SECURITY.md`](SECURITY.md) instead of opening a public issue.
 
 ## License
 
